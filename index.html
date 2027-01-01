@@ -101,8 +101,8 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
 button:disabled{opacity:.5;cursor:default}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .go{background:var(--tom);color:#fff;font:400 22px/1 "Bowlby One",Impact,sans-serif;min-height:58px;width:100%}
-#end,#menu,#locker{background:#2b1320b8}
-#end .panel,#menu .panel,#locker .panel{width:100%;max-width:440px;margin:auto}
+#end,#menu,#locker,#dare{background:#2b1320b8}
+#end .panel,#menu .panel,#locker .panel,#dare .panel{width:100%;max-width:440px;margin:auto}
 #bBall{display:flex;align-items:center;justify-content:center;gap:7px;line-height:1.05}#bBall canvas{width:32px;height:32px;flex:none}
 #balls{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #balls button{display:grid;justify-items:center;align-content:start;gap:3px;padding:8px 7px;font-size:15px;line-height:1.15}
@@ -111,8 +111,10 @@ button:disabled{opacity:.5;cursor:default}
 #toast{position:fixed;left:50%;bottom:84px;transform:translate(-50%,20px);background:var(--ink);color:var(--sun);border:3px solid var(--sun);border-radius:14px;padding:9px 16px;opacity:0;transition:.25s;pointer-events:none;text-align:center;width:max-content;max-width:88vw}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #eW{background:var(--sun);border-radius:10px;padding:7px 12px;text-align:center}
-#end h2{font-size:31px;text-align:center}
-#end .n{font-size:92px;color:var(--tom);text-align:center}
+#end h2,#dare h2{font-size:31px;text-align:center;overflow-wrap:anywhere}#dW{text-align:center}
+.taunt{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;align-items:center}.taunt canvas{width:92px;height:100px}.taunt p{background:#fff;border:3px solid var(--ink);border-radius:14px;padding:8px 12px;line-height:1.25}.taunt b{display:block;color:var(--tom);font-size:14px}
+input{font:600 16px/1.2 Barlow,system-ui,sans-serif;color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:14px;padding:8px 12px;min-height:46px;width:100%;user-select:text;-webkit-user-select:text}input:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
+#end .n,#dare .n{font-size:92px;color:var(--tom);text-align:center}
 #end ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);text-align:center;font-size:14px}
 #end li b{display:block;font:400 24px/1.1 "Bowlby One",Impact,sans-serif}
 #end q{display:block;text-align:center;quotes:none}
@@ -150,9 +152,17 @@ button:disabled{opacity:.5;cursor:default}
   <ul id="eS"></ul><p id="eB" style="text-align:center"></p>
   <p id="eW" hidden></p>
   <button class="go" id="eA">Bowl again</button>
-  <div class="row"><button id="eC" style="flex:1">Copy score</button><button id="eV" style="flex:1">Change lane</button></div>
+  <div class="two"><input id="eM" maxlength="14" autocomplete="off" aria-label="Your name for the challenge" placeholder="Your name"><button id="eC"></button></div>
+  <input id="eL" readonly hidden aria-label="Challenge link">
+  <button id="eV">Back to title</button>
 </div></div>
 
+<div id="dare" class="sheet" hidden><div class="panel">
+  <h2 id="dT"></h2><div class="big n" id="dN"></div><p id="dW"></p>
+  <div class="taunt"><canvas id="dP"></canvas><p><b id="dR"></b><span id="dQ"></span></p></div>
+  <button class="go" id="dGo">Beat it</button>
+  <button id="dNo">No thanks</button>
+</div></div>
 <div id="toast" role="status"></div>
 
 <script>
@@ -542,6 +552,23 @@ bossDown:[[
 "Evicted on his own fat ass. Beautiful."],[
 "Holy shit, you killed the lease! I could kiss you. With tongue!",
 "Flat on his ass with his robe open. I can't unsee that shit."]],
+dare:[[
+"I watched every throw. You're going to need a better excuse.",
+"We took a vote on who wins this. It was short.",
+"I've seen your form. Bring snacks and a lawyer.",
+"They asked me to say something nice. I said no."],[
+"They were three beers in when they bowled this. Three.",
+"I bet my good hubcap against you. Don't get inspired.",
+"You're the underdog. We ate the last underdog's lunch.",
+"Beat this and I'll say something nice at your funeral."],[
+"They half-assed this score. You'll need your whole ass.",
+"I've got twenty bucks on you crying. Do it for my kids.",
+"They say you bowl like you text: weak, and way too late.",
+"This was their warm-up, dumbass."],[
+"They beat your ass and you weren't even in the room.",
+"They said you'd shit yourself by frame three. I said two.",
+"Theirs is bigger than yours. Everybody's saying it.",
+"Bring tissues. For the crying, you pervert."]],
 tenth:[[
 "Tenth frame. No pressure. We've all got money on this."],[
 "Last frame. Don't choke. I mean it, nobody here knows CPR."],[
@@ -578,7 +605,7 @@ const RSTEP={1:[0,50,90,140,200,280,400],2:[0,18,27,36,45,54,63]}; // points nee
 const $=i=>document.getElementById(i),cv=$('cv'),g=cv.getContext('2d');
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('ttl.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('ttl.'+k,JSON.stringify(v))}catch{}}};
-let S={scr:'title',mode:0,seed:1,q:null,lane:store.get('lane',0),np:store.get('np',1),spice:store.get('spice',store.get('adult',true)?2:0),bump:store.get('bump',false),ball:store.get('ball',0),pl:[[]],nach:[3],cur:0};
+let S={scr:'title',mode:0,seed:1,q:null,target:null,lane:store.get('lane',0),np:store.get('np',1),spice:store.get('spice',store.get('adult',true)?2:0),bump:store.get('bump',false),ball:store.get('ball',0),pl:[[]],nach:[3],cur:0};
 let W={lane:S.lane,ball:null,pins:rack(),grease:[],rule:{},wind:0,mow:{x:0,z:3,cool:0},ev:[]};
 let gid=0,mode='idle',T=0,wait=0,aim=0,spin=0,keys=false,shake=0,bits=[],tray=null,before=10,used={},paused=false,talkAt=2,hits=0;
 W.ball=newBall();
@@ -866,6 +893,7 @@ function hud(){
   else $('card').innerHTML=q.marks.map((m,i)=>`<div class="${i===n.f?'now':''}"><b>${m||' '}</b><i>${q.cum[i]??''}</i></div>`).join('');
   $('who').textContent=S.pl.length>1?`Player ${S.cur+1}`:S.mode===3?`Daily #${S.seed}`:S.mode===2?`Rack ${Math.min(10,S.q.i+1)} of 10`:LANES[S.lane].n;
   $('others').hidden=S.pl.length<2;$('others').innerHTML=S.pl.map((p,i)=>`<span class="${i===S.cur?'on':''}">P${i+1}: ${tally(p).total}</span>`).join('');
+  if(S.target){const e=document.createElement('span');e.className='on';e.textContent=`Beat ${S.target.n||'them'}: ${S.target.s}`;$('others').replaceChildren(e);$('others').hidden=false}
   const k=S.nach[S.cur];$('nacho').textContent=`Throw nachos (${k})`;$('nacho').hidden=S.mode===1;$('nacho').disabled=!k||mode!=='ready'||(!S.q&&n.fresh)||W.pins.filter(p=>p.up).length<2;
 }
 function hazards(){
@@ -895,12 +923,12 @@ function setup(fresh){
 const dayDone=()=>{const q=store.get('daily',{});return q.d===dayNo()?q:null};
 const dayGame=()=>{const q=store.get('dgame',null);return q?.S?.seed===dayNo()?q:null};
 const streak=()=>{const q=store.get('daily',{});return q.d>=dayNo()-1?q.streak||0:0};
-function start(){
-  audio();const np=S.mode?1:S.np;
-  if(S.mode===3){if(dayDone())return;const q=dayGame();if(q){resume(q);view();return}S.seed=dayNo()}else S.seed=1+Math.random()*999999|0;
+function start(seed,target){
+  audio();S.target=target||null;const np=S.mode||target?1:S.np;
+  if(S.mode===3){if(dayDone())return;const q=dayGame();if(q){resume(q);S.target=target||S.target;hud();view();return}S.seed=dayNo()}else S.seed=seed||1+(Math.random()*999998|0);
   S.q=S.mode===1?{t:60,on:false,score:0,streak:0,best:0,strikes:0,throws:0,down:0}:S.mode===2?{i:0,score:0,clr:0,down:0,log:[],list:leftovers(S.seed)}:null;
   S.scr='play';S.pl=Array.from({length:np},()=>[]);S.nach=S.pl.map(()=>3);S.cur=0;used={};won=[];
-  store.set('np',S.np);store.set('spice',S.spice);store.set('bump',S.bump);view();hush();gid++;S.q?quick():setup(true);keep();
+  store.set('np',S.np);store.set('spice',S.spice);view();hush();gid++;S.q?quick():setup(true);keep();
 }
 function setMode(m){S.mode=m;S.lane=m===3?dayLane(dayNo()):store.get('lane',0);rnd=Math.random;hazards();gust();paint();menuUI();W.pins=cast()}
 function view(){$('title').hidden=S.scr!=='title';$('hud').hidden=$('foot').hidden=S.scr!=='play';$('end').hidden=S.scr!=='end';$('menu').hidden=!paused;if(S.scr==='title')menuUI()}
@@ -972,7 +1000,42 @@ function finish(){
   $('eS').innerHTML=(S.mode===1?[['Strikes',q.strikes],['Throws',q.throws],['Best run',q.best],['Raccoons',q.down]]:q?[['Cleared',q.clr],['Missed',10-q.clr],['Raccoons',q.down],['Nachos left',S.nach[0]]]:[['Strikes',ct('X')],['Spares',ct('/')],['Zeroes',ct('-')],['Nachos left',S.nach[wi]]]).map(a=>`<li><b>${a[1]}</b>${a[0]}</li>`).join('');
   $('eB').textContent=S.mode===3?`Daily Dumpster #${S.seed}. ${streak()>1?`That's ${streak()} days in a row.`:'Come back tomorrow for a new one.'}`:(many?t.map((x,i)=>`P${i+1}: ${x}`).join('   ')+'. ':'')+(m>old?`New best at ${at}`:`Best at ${at}: ${old}`)+(S.bump?', with bumpers.':'.');
   $('eA').hidden=S.mode===3;$('eW').hidden=!won.length;$('eW').textContent=won.length?`Unlocked: ${won.join(', ')}. It's in your ball locker.`:'';
-  $('eC').textContent='Copy score';$('eC').dataset.t=`I scored ${m} against ten drunk raccoons at ${at}. Rank: ${rk[1]}. (Trash Talk Lanes)`;view();keep();
+  const g0=S.target;if(g0){const d=m-g0.s,who=g0.n||'Your rival';$('eT').textContent=d>0?`You beat ${g0.n||'them'} by ${d}`:d<0?`${who} wins by ${-d}`:`Dead tie with ${g0.n||'your rival'}`}
+  my={mode:S.mode,lane:S.lane,score:m,seed:S.seed,bump:W.bump?1:0,heat:S.spice,ix:Math.random()*L.dare[S.spice].length|0};
+  $('eC').textContent=g0?'Send it back':'Challenge a friend';$('eM').value=store.get('name','');$('eL').hidden=true;view();keep();
+}
+
+// ---------- challenge links: everything lives in the address, so there is no server ----------
+let my=null,dare=null;
+const SITE=location.protocol==='https:'&&/github\.io$/.test(location.hostname)?location.origin+location.pathname:'https://cbenjamin2009.github.io/trash-talk-lanes/';
+const tidy=s=>String(s).replace(/[^\p{L}\p{N} '-]/gu,'').trim().slice(0,14);
+const place=q=>`${q.mode===3?`the Daily Dumpster #${q.seed}`:MODES[q.mode].n} at ${LANES[q.lane].n}${q.bump?', with bumpers':''}`;
+const taunter=q=>q.seed%10;
+function link(q,name){return`${SITE}#dare.1.${q.mode}.${q.lane}.${q.score}.${q.seed}.${q.bump}.${q.heat}.${q.ix}.${encodeURIComponent(name).replace(/'/g,'%27')}`}
+function readDare(h0){ // anything out of range is ignored, because anybody can type an address
+  const m=/^#dare\.1\.([0-3])\.([0-9])\.(\d{1,4})\.(\d{1,6})\.([01])\.([0-3])\.(\d)\.([^.]*)$/.exec(h0);if(!m)return null;
+  let name='';try{name=tidy(decodeURIComponent(m[8]))}catch{}
+  const[mode,lane,score,seed,bump,heat,ix]=m.slice(1,8).map(Number);
+  if(!LANES[lane]||!seed||score>[300,9999,99,300][mode]||mode===3&&dayLane(seed)!==lane||!L.dare[heat][ix])return null;
+  return{mode,lane,score,seed,bump,heat,ix,name};
+}
+function showDare(){
+  dare=readDare(location.hash);if(!dare)return;if(S.scr==='play'){paused=true;$('menu').hidden=true}hush();
+  const q=dare,h2=store.get('spice',1)===0?0:q.heat,a=L.dare[h2],i=taunter(q),c=$('dP');
+  $('dT').textContent=`${q.name||'Somebody'} scored`;$('dN').textContent=q.score;$('dW').textContent=`in ${place(q)}. You get the same racks and the same hazards.`;
+  $('dR').textContent=NAMES[i];$('dQ').textContent=a[q.ix%a.length];c.width=184;c.height=200;coon(c.getContext('2d'),i,92,186,1.5,{talk:true});
+  $('dare').hidden=false;
+}
+function closeDare(){$('dare').hidden=true;paused=false;try{history.replaceState(null,'',location.pathname+location.search)}catch{}view()}
+function takeDare(){
+  const q=dare,today=q.mode===3&&q.seed===dayNo()&&!dayDone();closeDare();if(S.scr!=='title')home();
+  setMode(today?3:q.mode===3?0:q.mode);S.lane=q.lane;S.bump=!!q.bump;paint();start(q.seed,{n:q.name,s:q.score});
+}
+async function sendDare(){
+  const n=tidy($('eM').value),q=my;store.set('name',n);
+  const url=link(q,n),text=`${n||'Somebody'} scored ${q.score} in ${place(q)} on Trash Talk Lanes. ${NAMES[taunter(q)]} says: "${L.dare[q.heat][q.ix]}" Beat it:`;
+  if(navigator.share)try{await navigator.share({text,url});return}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(`${text} ${url}`);$('eC').textContent='Copied, now paste it'}catch{$('eL').hidden=false;$('eL').value=url;$('eL').select()}
 }
 function nachos(){
   const n=where(S.pl[S.cur]);if(mode!=='ready'||S.mode===1||!S.nach[S.cur]||(!S.q&&n.fresh))return;audio();
@@ -1045,7 +1108,7 @@ const lift=e=>{
 };
 cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',lift);
 addEventListener('keydown',e=>{
-  if(S.scr!=='play'||e.metaKey||e.ctrlKey)return;if(e.key==='Escape'){paused=!paused;view();return}
+  if(S.scr!=='play'||!$('dare').hidden||e.metaKey||e.ctrlKey)return;if(e.key==='Escape'){paused=!paused;view();return}
   if(paused||mode!=='ready'||e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;const k=e.key.toLowerCase(),b=W.ball;
   const m={arrowleft:()=>b.x=Math.max(-.82,b.x-.05),arrowright:()=>b.x=Math.min(.82,b.x+.05),a:()=>aim=Math.max(-.2,aim-.012),d:()=>aim=Math.min(.2,aim+.012),z:()=>spin=Math.max(-1.2,spin-.2),x:()=>spin=Math.min(1.2,spin+.2),n:nachos,' ':()=>bowl(aim,4.8,spin)}[k];
   if(m){e.preventDefault();keys=true;m();if(mode==='ready')$('hint').textContent='Arrows move, A/D aim, Z/X spin, space bowls.'}
@@ -1087,15 +1150,15 @@ const locker=o=>{$('locker').hidden=!o;if(o){lockerUI();hush()}else menuUI()};
 tap('bBall',()=>locker(true));tap('lkBack',()=>locker(false));
 $('balls').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){S.ball=+b.dataset.i;store.set('ball',S.ball);lockerUI()}});
 tap('bBump',()=>{S.bump=!S.bump;store.set('bump',S.bump);menuUI()});
-tap('go',start);tap('eA',start);
-const home=()=>{S.scr='title';gid++;S.q=null;mode='idle';paused=false;W.ball=newBall();hush();talkAt=T+1;setMode(S.mode);view();W.pins=cast();keep()};
+tap('go',()=>start());tap('eA',()=>S.target?start(S.seed,S.target):start());
+const home=()=>{S.scr='title';gid++;S.q=S.target=null;S.bump=store.get('bump',false);mode='idle';paused=false;W.ball=newBall();hush();talkAt=T+1;setMode(S.mode);view();W.pins=cast();keep()};
 tap('eV',home);tap('mQuit',home);
 tap('bMenu',()=>{paused=true;$('mQuit').textContent=S.mode===3?'Save and quit':'Quit to title';if(rum)rum.gain.value=0;view()});tap('mBack',()=>{paused=false;view()});
 const snd=()=>{$('bSnd').textContent=sndOn?'Sound on':'Sound off';$('bSnd').setAttribute('aria-pressed',sndOn);$('mMus').textContent='Music: '+(musOn?'on':'off')};
 tap('bSnd',()=>{sndOn=!sndOn;store.set('snd',sndOn);audio();if(AC)out.gain.value=sndOn?.8:0;snd()});
 tap('mMus',()=>{musOn=!musOn;store.set('mus',musOn);audio();if(AC)mus.gain.value=musOn?.3:0;snd()});
 tap('nacho',nachos);
-tap('eC',()=>{navigator.clipboard?.writeText($('eC').dataset.t).then(()=>$('eC').textContent='Copied',()=>$('eC').textContent='Copy blocked here')});
+tap('eC',sendDare);tap('dGo',takeDare);tap('dNo',closeDare);addEventListener('hashchange',showDare);
 document.addEventListener('visibilitychange',()=>{if(AC)document.hidden?AC.suspend():AC.resume()});
 addEventListener('resize',size);
 
@@ -1114,7 +1177,7 @@ function resume(s){
 function boot(d){
   const s=d?.S?d:store.get('game',null);size();snd();spiceUI();
   if(!(s?.S?.scr==='play'&&s.S.pl?.length&&resume(s))){S.scr='title';setMode(0)}
-  view();if(S.scr==='title')W.pins=cast();document.fonts?.ready.then(()=>{paint();if(S.scr==='title')W.pins=cast()});requestAnimationFrame(tick);
+  view();if(S.scr==='title')W.pins=cast();document.fonts?.ready.then(()=>{paint();if(S.scr==='title')W.pins=cast()});showDare();requestAnimationFrame(tick);
 }
 const hot=window.claude?.hot;hot?.ready?hot.ready(boot):boot(hot?.data);
 }
