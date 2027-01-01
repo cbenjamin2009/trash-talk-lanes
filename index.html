@@ -75,6 +75,7 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
 #title{justify-content:space-between;pointer-events:none}
 #title>*{pointer-events:auto;width:100%;max-width:520px}
 #title h1{font-size:min(13.2vw,11.5vh,92px);color:var(--sun);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:0 6px 0 var(--ink);text-align:center;transform:rotate(-3deg);margin-top:8px;pointer-events:none}
+#sRow{min-height:46px}#sV{font:400 20px/1 "Bowlby One",Impact,sans-serif;color:var(--tom)}
 #title h1 span{display:block;color:var(--paper)}
 @media(max-height:719px){#title h1{font-size:min(8.6vw,11vh);margin-top:4px;-webkit-text-stroke-width:2px;text-shadow:0 4px 0 var(--ink)}#title h1 span{display:inline}}
 @media(min-width:900px){#title h1{max-width:none;font-size:min(7vw,12vh)}#title h1 span{display:inline}}
@@ -93,6 +94,9 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
 .pep svg{display:block;width:100%;height:auto;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .pep .b{fill:#e9dccb}.pep .s{fill:#cfc4b4}
 .pep.on{background:#ffd9c9}.pep.on .b{fill:var(--tom)}.pep.on .s{fill:#3f9a4d}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;gap:6px}
+.modes button{padding:4px 2px;font-size:15px;line-height:1.05}
+button:disabled{opacity:.5;cursor:default}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .go{background:var(--tom);color:#fff;font:400 22px/1 "Bowlby One",Impact,sans-serif;min-height:58px;width:100%}
 #end,#menu{justify-content:center;background:#2b1320b8}
@@ -106,9 +110,11 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
 <div id="title" class="sheet">
   <h1>Trash Talk <span>Lanes</span></h1>
   <div class="panel">
-    <p>Ten raccoons have taken over your bowling alley. They drink, they heckle and they will not leave. You have a ball.</p>
+    <div class="modes" id="modes"></div>
+    <p id="desc"></p>
     <div class="flip"><button id="lPrev" aria-label="Previous lane">&lsaquo;</button><div id="lanes" aria-live="polite"></div><button id="lNext" aria-label="Next lane">&rsaquo;</button></div>
-    <div class="row"><span>Players</span><div id="players"></div></div>
+    <div class="row" id="pRow"><span>Players</span><div id="players"></div></div>
+    <div class="row" id="sRow"><span id="sL"></span><b id="sV"></b></div>
     <div class="row spice"><span>Jokes<small class="heat"></small></span><div class="peps"></div></div>
     <div class="two"><button class="pick" id="bBump"></button></div>
     <button class="go" id="go">Bowl</button>
@@ -136,7 +142,7 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
 /*PHYS*/
 // Lane space: x runs -1..1 across the boards, z runs 0 (foul line) to 8 (back wall).
 const RB=.21,RP=.15,MB=4.2,HEAD=5.6,SP=.56,DZ=.485;
-const rack=()=>{const a=[];for(let r=0;r<4;r++)for(let c=0;c<=r;c++)a.push({i:a.length,x:(c-r/2)*SP+(Math.random()-.5)*.05,z:HEAD+r*DZ+(Math.random()-.5)*.05,vx:0,vz:0,up:true,h:0,vh:0,rot:0,vr:0,t:0,gone:false,lid:false,dodge:false,hop:0});return a};
+const rack=(rnd=Math.random)=>{const a=[];for(let r=0;r<4;r++)for(let c=0;c<=r;c++)a.push({i:a.length,x:(c-r/2)*SP+(rnd()-.5)*.05,z:HEAD+r*DZ+(rnd()-.5)*.05,vx:0,vz:0,up:true,h:0,vh:0,rot:0,vr:0,t:0,gone:false,lid:false,dodge:false,hop:0});return a};
 function step(W,dt){
   const b=W.ball,ev=W.ev;
   if(b.live){
@@ -484,11 +490,18 @@ const LANES=[{n:'Sunset Lanes',d:'Straight and honest. Good place to start.'},{n
 // The casino sign picks one of these for each new rack.
 const RULES=[{n:'Loaded dice',d:'raccoons topple easily',soft:1},{n:'Comped nachos',d:'one free tray',nacho:1},{n:'Extra security',d:'two bin lids',lids:2},{n:'High roller',d:'your ball runs hot',fast:1.25},{n:'Crooked table',d:'',tilt:.55},{n:'Cold feet',d:'two will dodge',dodge:2}];
 
+// ---------- seeded luck: the same seed always deals the same racks and hazards ----------
+const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+let rnd=Math.random;const RR=(a,b)=>a+rnd()*(b-a),pk=a=>a[rnd()*a.length|0];
+const dayNo=()=>{const d=new Date();return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2027,0,1))/864e5)+1}; // day 1 was New Year's Day 2027
+const dayLane=n=>{const q=rng(n*7727);q();return q()*LANES.length|0};
+const MODES={0:{n:'Classic',d:"Ten raccoons have taken over your alley. They drink, they heckle and they won't leave. You have a ball."},3:{n:'Daily',d:''}};
+
 // ---------- state ----------
 const $=i=>document.getElementById(i),cv=$('cv'),g=cv.getContext('2d');
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('ttl.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('ttl.'+k,JSON.stringify(v))}catch{}}};
-let S={scr:'title',lane:store.get('lane',0),np:store.get('np',1),spice:store.get('spice',store.get('adult',true)?2:0),bump:store.get('bump',false),pl:[[]],nach:[3],cur:0};
+let S={scr:'title',mode:0,seed:1,lane:store.get('lane',0),np:store.get('np',1),spice:store.get('spice',store.get('adult',true)?2:0),bump:store.get('bump',false),pl:[[]],nach:[3],cur:0};
 let W={lane:S.lane,ball:null,pins:rack(),grease:[],rule:{},wind:0,mow:{x:0,z:3,cool:0},ev:[]};
 let mode='idle',T=0,wait=0,aim=0,spin=0,keys=false,shake=0,bits=[],tray=null,before=10,used={},paused=false,talkAt=2,hits=0;
 const newBall=()=>({x:0,z:0,vx:0,vz:0,hook:0,gut:0,live:false,roll:0});
@@ -739,26 +752,26 @@ function burst(n){if(still)return;for(let i=0;i<n;i++){const p=P(R(-.8,.8),6.3);
 function hud(){
   const r=S.pl[S.cur],q=tally(r),n=where(r);
   $('card').innerHTML=q.marks.map((m,i)=>`<div class="${i===n.f?'now':''}"><b>${m||' '}</b><i>${q.cum[i]??''}</i></div>`).join('');
-  $('who').textContent=S.np>1?`Player ${S.cur+1}`:LANES[S.lane].n;
-  $('others').hidden=S.np<2;$('others').innerHTML=S.pl.map((p,i)=>`<span class="${i===S.cur?'on':''}">P${i+1}: ${tally(p).total}</span>`).join('');
+  $('who').textContent=S.pl.length>1?`Player ${S.cur+1}`:S.mode===3?`Daily #${S.seed}`:LANES[S.lane].n;
+  $('others').hidden=S.pl.length<2;$('others').innerHTML=S.pl.map((p,i)=>`<span class="${i===S.cur?'on':''}">P${i+1}: ${tally(p).total}</span>`).join('');
   const k=S.nach[S.cur];$('nacho').textContent=`Throw nachos (${k})`;$('nacho').disabled=!k||mode!=='ready'||n.fresh||W.pins.filter(p=>p.up).length<2;
 }
 function hazards(){
-  W.grease=S.lane===1?[{x:R(-.75,-.1),z:R(1.7,2.6),r:.27},{x:R(.1,.75),z:R(3.1,4.2),r:.27}]:[];
-  W.rule=S.lane===3?{...pick(RULES)}:{};if(W.rule.tilt){const s=Math.random()<.5?-1:1;W.rule.tilt*=s;W.rule.d=s<0?'leans left':'leans right'}
-  W.lane=S.lane;W.bump=S.bump;
+  W.grease=S.lane===1?[{x:RR(-.75,-.1),z:RR(1.7,2.6),r:.27},{x:RR(.1,.75),z:RR(3.1,4.2),r:.27}]:[];
+  W.rule=S.lane===3?{...pk(RULES)}:{};if(W.rule.tilt){const s=rnd()<.5?-1:1;W.rule.tilt*=s;W.rule.d=s<0?'leans left':'leans right'}
+  W.lane=S.lane;W.bump=S.bump&&S.mode!==3;
 }
-const gust=()=>W.wind=S.lane===4?(Math.random()<.5?-1:1)*R(.2,.9):0;
+const gust=()=>W.wind=S.lane===4?(rnd()<.5?-1:1)*RR(.2,.9):0;
 function pill(){
   const a=Math.abs(W.wind),t=S.lane===3&&W.rule.n?`House rule: ${W.rule.n}, ${W.rule.d}`:S.lane===4?`${a<.4?'Light breeze':a<.65?'Stiff wind':'Howling wind'}, blowing ${W.wind<0?'left':'right'}`:'';
   $('pill').textContent=t;$('pill').hidden=!t;
 }
 function setup(fresh){
-  const r=S.pl[S.cur],n=where(r);W.ball=newBall();aim=spin=0;tray=null;W.mow.cool=0;
+  const r=S.pl[S.cur],n=where(r);W.ball=newBall();aim=spin=0;tray=null;W.mow.cool=0;rnd=rng(S.seed*7919+n.f*101+n.ball*13);
   if(fresh){
-    W.pins=rack();hazards();W.pins.forEach((p,i)=>{p.drop=still?0:h*.5+i*45});
-    if(W.rule.lids){W.pins[1].lid=W.pins[2].lid=true}else if(n.f>1&&Math.random()<.4)W.pins[pick([0,1,2,4])].lid=true;
-    if(W.rule.dodge){W.pins[3].dodge=W.pins[5].dodge=true}else if(n.f>0&&Math.random()<.4)W.pins[pick([3,5,6,9])].dodge=true;
+    W.pins=rack(rnd);hazards();W.pins.forEach((p,i)=>{p.drop=still?0:h*.5+i*45});
+    if(W.rule.lids){W.pins[1].lid=W.pins[2].lid=true}else if(n.f>1&&rnd()<.4)W.pins[pk([0,1,2,4])].lid=true;
+    if(W.rule.dodge){W.pins[3].dodge=W.pins[5].dodge=true}else if(n.f>0&&rnd()<.4)W.pins[pk([3,5,6,9])].dodge=true;
     if(W.rule.nacho)S.nach[S.cur]++;
   }else{W.pins=W.pins.filter(p=>p.up);W.grease.forEach(a=>a.hit=0)}
   gust();before=W.pins.length;mode='ready';hits=0;hud();pill();talkAt=T+(fresh?1.5:2.6);
@@ -766,10 +779,16 @@ function setup(fresh){
   if(n.f===9&&n.ball===0)setTimeout(()=>mode==='ready'&&say('tenth'),900);
   else if(S.lane>2&&Math.random()<.35)setTimeout(()=>mode==='ready'&&!talker&&say(S.lane===3?'rule':'wind'),1100);
 }
+const dayDone=()=>{const q=store.get('daily',{});return q.d===dayNo()?q:null};
+const dayGame=()=>{const q=store.get('dgame',null);return q?.S?.seed===dayNo()?q:null};
+const streak=()=>{const q=store.get('daily',{});return q.d>=dayNo()-1?q.streak||0:0};
 function start(){
-  audio();S.scr='play';S.pl=Array.from({length:S.np},()=>[]);S.nach=S.pl.map(()=>3);S.cur=0;used={};
-  store.set('lane',S.lane);store.set('np',S.np);store.set('spice',S.spice);store.set('bump',S.bump);view();hush();setup(true);
+  audio();const np=S.mode?1:S.np;
+  if(S.mode===3){if(dayDone())return;const q=dayGame();if(q){resume(q);view();return}S.seed=dayNo()}else S.seed=1+Math.random()*999999|0;
+  S.scr='play';S.pl=Array.from({length:np},()=>[]);S.nach=S.pl.map(()=>3);S.cur=0;used={};
+  store.set('np',S.np);store.set('spice',S.spice);store.set('bump',S.bump);view();hush();setup(true);keep();
 }
+function setMode(m){S.mode=m;S.lane=m===3?dayLane(dayNo()):store.get('lane',0);rnd=Math.random;hazards();gust();paint();menuUI();W.pins=cast()}
 function view(){$('title').hidden=S.scr!=='title';$('hud').hidden=$('foot').hidden=S.scr!=='play';$('end').hidden=S.scr!=='end';$('menu').hidden=!paused;if(S.scr==='title')menuUI()}
 function bowl(dir,speed,hook){
   if(mode!=='ready')return;audio();const b=W.ball;
@@ -790,21 +809,23 @@ function settle(){
   const over=now.done,frame=over||now.f!==was.f;
   setTimeout(()=>{
     if(S.scr!=='play')return;
-    if(frame&&S.np>1){S.cur=(S.cur+1)%S.np}
+    if(frame&&S.pl.length>1){S.cur=(S.cur+1)%S.pl.length}
     if(S.pl.every(q=>where(q).done))return finish();
-    if(over&&S.np===1)return finish();
+    if(over&&S.pl.length===1)return finish();
     setup(frame||now.fresh);keep();
   },strike||spare?3900:2700);
 }
 const isSplit=()=>{const a=W.pins.filter(p=>p.up);if(a.some(p=>p.i===0))return false;const x=a.map(p=>p.x).sort((m,n)=>m-n);return x.some((v,i)=>i&&v-x[i-1]>.7)};
-const bestKey=()=>'best'+S.lane+(S.bump?'b':'');
+const bestKey=()=>S.mode===3?'day':'best'+S.lane+(S.bump?'b':'');
 function finish(){
   S.scr='end';mode='idle';hush();const t=S.pl.map(r=>tally(r).total),m=Math.max(...t),wi=t.indexOf(m),r=S.pl[wi],rk=RANK.filter(a=>m>=a[0]).pop(),bk=bestKey(),old=store.get(bk,0);
   if(m>old)store.set(bk,m);
   const q=tally(r).marks.join(''),ct=c=>q.split(c).length-1;
-  $('eT').textContent=S.np>1?(t.filter(x=>x===m).length>1?'A tie. Nobody is happy.':`Player ${wi+1} wins`):rk[1];$('eN').textContent=m;$('eQ').textContent=rk[2+S.spice];
+  $('eT').textContent=S.pl.length>1?(t.filter(x=>x===m).length>1?'A tie. Nobody is happy.':`Player ${wi+1} wins`):rk[1];$('eN').textContent=m;$('eQ').textContent=rk[2+S.spice];
   $('eS').innerHTML=[['Strikes',ct('X')],['Spares',ct('/')],['Zeroes',ct('-')],['Nachos left',S.nach[wi]]].map(a=>`<li><b>${a[1]}</b>${a[0]}</li>`).join('');
-  $('eB').textContent=(S.np>1?t.map((x,i)=>`P${i+1}: ${x}`).join('   ')+'. ':'')+(m>old?`New best at ${LANES[S.lane].n}`:`Best at ${LANES[S.lane].n}: ${old}`)+(S.bump?', with bumpers.':'.');
+  if(S.mode===3){const p=store.get('daily',{});store.set('daily',{d:S.seed,score:m,streak:p.d===S.seed-1?(p.streak||0)+1:1});store.set('dgame',null)}
+  $('eA').hidden=S.mode===3;
+  $('eB').textContent=S.mode===3?`Daily Dumpster #${S.seed}. ${streak()>1?`That's ${streak()} days in a row.`:'Come back tomorrow for a new one.'}`:(S.pl.length>1?t.map((x,i)=>`P${i+1}: ${x}`).join('   ')+'. ':'')+(m>old?`New best at ${LANES[S.lane].n}`:`Best at ${LANES[S.lane].n}: ${old}`)+(S.bump?', with bumpers.':'.');
   $('eC').textContent='Copy score';$('eC').dataset.t=`I bowled ${m} against ten drunk raccoons at ${LANES[S.lane].n}. Rank: ${rk[1]}. (Trash Talk Lanes)`;view();keep();
 }
 function nachos(){
@@ -876,9 +897,16 @@ addEventListener('keydown',e=>{
 });
 const tap=(i,f)=>$(i).addEventListener('click',f);
 function menuUI(){
-  const b=store.get(bestKey(),0);$('lanes').innerHTML=`<b>${LANES[S.lane].n}</b><small>${LANES[S.lane].d}${b?` Best: ${b}`:''}</small>`;
+  const m=S.mode,b=store.get(bestKey(),0),d=m===3,dn=d&&dayDone();
+  $('modes').innerHTML=Object.entries(MODES).map(([i,q])=>`<button class="pick" data-i="${i}" aria-pressed="${+i===m}">${q.n}</button>`).join('');
+  $('desc').textContent=d?`Daily Dumpster #${dayNo()}. Everyone gets this lane and these hazards today. ${dn?'You already had your try.':'You get one try.'}`:MODES[m].d;
+  $('lanes').innerHTML=`<b>${d?'Today: ':''}${LANES[S.lane].n}</b><small>${LANES[S.lane].d}${b&&!d?` Best: ${b}`:''}</small>`;
+  $('lPrev').disabled=$('lNext').disabled=$('bBump').disabled=d;
+  $('pRow').hidden=m!==0;$('sRow').hidden=m===0;
+  $('sL').textContent=d?(dn?`Today's score. Streak: ${streak()}`:'Day streak'):'Best here';$('sV').textContent=d?(dn?dn.score:streak()):b||'None yet';
+  $('go').textContent=dn?'Back tomorrow':d&&dayGame()?'Resume':'Bowl';$('go').disabled=!!dn;
   $('players').innerHTML=[1,2,3,4].map(i=>`<button class="pick" data-i="${i}" aria-pressed="${i===S.np}">${i}</button>`).join('');
-  $('bBump').textContent='Bumpers: '+(S.bump?'on':'off');$('bBump').setAttribute('aria-pressed',S.bump);
+  $('bBump').textContent='Bumpers: '+(S.bump&&!d?'on':'off');$('bBump').setAttribute('aria-pressed',S.bump&&!d);
   spiceUI();
 }
 const all=q=>document.querySelectorAll(q);
@@ -887,7 +915,8 @@ function spiceUI(){
   all('.peps').forEach(e=>e.innerHTML=HEAT.map((n,i)=>i?`<button class="pick pep ${i<=S.spice?'on':''}" data-i="${i}" aria-pressed="${i===S.spice}" aria-label="${i} pepper${i>1?'s':''}: ${n}">${pep}</button>`:`<button class="pick" data-i="0" aria-pressed="${!S.spice}">Clean</button>`).join(''));
   all('.heat').forEach(e=>{e.textContent=S.spice?HEAT[S.spice]:'';e.hidden=!S.spice});
 }
-const turn=d=>{S.lane=(S.lane+d+LANES.length)%LANES.length;hazards();paint();menuUI();W.pins=cast()};
+const turn=d=>{store.set('lane',S.lane=(S.lane+d+LANES.length)%LANES.length);setMode(S.mode)};
+$('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(+b.dataset.i)});
 tap('lPrev',()=>turn(-1));tap('lNext',()=>turn(1));
 $('players').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.np=+b.dataset.i;menuUI()}});
 all('.peps').forEach(e=>e.addEventListener('click',v=>{const b=v.target.closest('button');if(!b)return;
@@ -895,9 +924,9 @@ all('.peps').forEach(e=>e.addEventListener('click',v=>{const b=v.target.closest(
   if(S.scr==='title'){audio();hush();say('idle',null,true)}else{hush();keep()}})); // the title screen plays a sample straight away
 tap('bBump',()=>{S.bump=!S.bump;store.set('bump',S.bump);menuUI()});
 tap('go',start);tap('eA',start);
-const home=()=>{S.scr='title';mode='idle';paused=false;W.ball=newBall();hush();talkAt=T+1;view();W.pins=cast();keep()};
+const home=()=>{S.scr='title';mode='idle';paused=false;W.ball=newBall();hush();talkAt=T+1;setMode(S.mode);view();W.pins=cast();keep()};
 tap('eV',home);tap('mQuit',home);
-tap('bMenu',()=>{paused=true;if(rum)rum.gain.value=0;view()});tap('mBack',()=>{paused=false;view()});
+tap('bMenu',()=>{paused=true;$('mQuit').textContent=S.mode===3?'Save and quit':'Quit to title';if(rum)rum.gain.value=0;view()});tap('mBack',()=>{paused=false;view()});
 const snd=()=>{$('bSnd').textContent=sndOn?'Sound on':'Sound off';$('bSnd').setAttribute('aria-pressed',sndOn);$('mMus').textContent='Music: '+(musOn?'on':'off')};
 tap('bSnd',()=>{sndOn=!sndOn;store.set('snd',sndOn);audio();if(AC)out.gain.value=sndOn?.8:0;snd()});
 tap('mMus',()=>{musOn=!musOn;store.set('mus',musOn);audio();if(AC)mus.gain.value=musOn?.3:0;snd()});
@@ -908,13 +937,18 @@ addEventListener('resize',size);
 
 // ---------- survive a reload mid-game ----------
 const snap=()=>({S,haz:{grease:W.grease,rule:W.rule,wind:W.wind},pins:W.pins.filter(p=>p.up).map(p=>({i:p.i,x:p.to?p.to.x:p.x,z:p.to?p.to.z:p.z,lid:p.lid,dodge:p.dodge}))});
-function keep(){store.set('game',S.scr==='play'?snap():null)}
+function keep(){const p=S.scr==='play';store.set('game',p?snap():null);if(p&&S.mode===3)store.set('dgame',snap())}
 window.claude?.hot?.snapshot?.(snap);
+function resume(s){
+  const o=s.S;S={...S,...o,scr:'play'};if(o.spice==null)S.spice=o.adult===false?0:2;
+  const at=S.pl.map(q=>where(q).f);S.cur=at.indexOf(Math.min(...at));if(where(S.pl[S.cur]).done)return false;
+  const nk=[...S.nach],n=where(S.pl[S.cur]),base=rack();paint();setup(true);S.nach=nk;if(s.haz){Object.assign(W,s.haz);pill()}
+  if(!n.fresh&&s.pins?.length){W.pins=s.pins.map(p=>({...base[p.i],...p}));before=W.pins.length}
+  hud();return true;
+}
 function boot(d){
   const s=d?.S?d:store.get('game',null);size();snd();spiceUI();
-  if(s?.S?.scr==='play'&&s.S.pl?.length){
-    S=s.S;const nk=[...S.nach];S.spice??=S.adult===false?0:2;const at=S.pl.map(q=>where(q).f);S.cur=at.indexOf(Math.min(...at));if(where(S.pl[S.cur]).done){S.scr='title'}else{const n=where(S.pl[S.cur]),base=rack();setup(true);S.nach=nk;if(s.haz){Object.assign(W,s.haz);pill()}hud();if(!n.fresh&&s.pins?.length){W.pins=s.pins.map(p=>({...base[p.i],...p}));before=W.pins.length;hud()}paint()}
-  }else hazards();
+  if(!(s?.S?.scr==='play'&&s.S.pl?.length&&resume(s))){S.scr='title';setMode(0)}
   view();if(S.scr==='title')W.pins=cast();document.fonts?.ready.then(()=>{paint();if(S.scr==='title')W.pins=cast()});requestAnimationFrame(tick);
 }
 const hot=window.claude?.hot;hot?.ready?hot.ready(boot):boot(hot?.data);
