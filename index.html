@@ -81,10 +81,15 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
 .lanes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .lanes button{padding:9px 5px;font-size:15px;display:grid;gap:4px;align-content:start}
 .lanes small{font-weight:600;font-size:13px;line-height:1.2}
-.pick[aria-pressed=true]{background:var(--sun);box-shadow:inset 0 -4px 0 #2b132026}
+.pick:not(.pep)[aria-pressed=true]{background:var(--sun);box-shadow:inset 0 -4px 0 #2b132026}
 .row{display:flex;gap:8px;align-items:center;justify-content:space-between}
 .row .pick{min-width:44px;padding:6px 10px}
 .row div{display:flex;gap:6px}
+.heat{display:block;color:var(--tom);font-weight:700;font-size:14px;line-height:1.1}
+.row .pep{width:46px;height:46px;padding:2px}
+.pep svg{display:block;width:100%;height:auto;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.pep .b{fill:#e9dccb}.pep .s{fill:#cfc4b4}
+.pep.on{background:#ffd9c9}.pep.on .b{fill:var(--tom)}.pep.on .s{fill:#3f9a4d}
 .go{background:var(--tom);color:#fff;font:400 22px/1 "Bowlby One",Impact,sans-serif;min-height:58px;width:100%}
 #end,#menu{justify-content:center;background:#2b1320b8}
 #end .panel,#menu .panel{width:100%;max-width:440px}
@@ -100,7 +105,7 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
     <p>Ten raccoons have taken over your bowling alley. They drink, they heckle and they will not leave. You have a ball.</p>
     <div class="lanes" id="lanes"></div>
     <div class="row"><span>Players</span><div id="players"></div></div>
-    <div class="row"><span>Jokes</span><div><button class="pick" id="jA">Adult</button><button class="pick" id="jC">Clean</button></div></div>
+    <div class="row spice"><span>Jokes<small class="heat"></small></span><div class="peps"></div></div>
     <button class="go" id="go">Bowl</button>
   </div>
 </div>
@@ -109,6 +114,7 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
   <p>Slide to line up, then flick up to bowl. A faster flick is a faster ball, and a curved flick hooks it.</p>
   <p>A raccoon holding a bin lid needs a square hit. One in a sweatband will dodge. Nachos make the survivors bunch together, so save them for splits.</p>
   <p>Keyboard: arrows move, A and D aim, Z and X spin, space bowls.</p>
+  <div class="row spice"><span>Jokes<small class="heat"></small></span><div class="peps"></div></div>
   <button class="go" id="mBack">Keep bowling</button>
   <button id="mMus">Music: on</button>
   <button id="mQuit">Quit to title</button>
@@ -216,26 +222,15 @@ function where(r){ // which frame and ball comes next: {f, ball, fresh, done}
 
 // ---------- words ----------
 const NAMES=['Big Deb','Gary','Tony Two-Bins','Linda','Crouton','Uncle Phil','Mercedes','Duke','Nana','Kevin'];
-// A leading * marks an adult line, left out when jokes are set to clean.
+// Every heckle is grouped by heat: [clean, 1 pepper, 2 peppers, 3 peppers].
 const L={
-idle:[
+idle:[[
 "Take your time. We're nocturnal.",
 "That's the stance? You paid for lessons and got that?",
 "I've seen better form at a tax audit.",
 "I went through your trash. We need to talk about the boxed wine.",
 "I went through your trash. You're still writing him letters?",
 "Found your gym card in the bin. Mint condition.",
-"*I'm not drunk. I'm fermented.",
-"*I don't have rabies. I have boundaries.",
-"*Nice balls. Rentals? Yeah. I could tell.",
-"*My ex threw harder than you, and she only threw my stuff.",
-"*Somebody hold my beer. Actually no. Nobody touches my beer.",
-"*I've been thrown out of better places by uglier people.",
-"*That ball's got three holes and it's still deeper than my last boyfriend.",
-"*I woke up in a dumpster behind a strip mall with a wedding ring on. Nobody's claimed me.",
-"*This is the longest anyone's looked at me since the divorce.",
-"*You grip that thing like a first date.",
-"*I'm three. In raccoon years that's a bad knee and a second marriage.",
 "Those shoes have seen four thousand feet. Yours aren't even the worst.",
 "I eat out of dumpsters and I wouldn't touch your average.",
 "My therapist says I let people walk all over me. Anyway, hi.",
@@ -244,91 +239,220 @@ idle:[
 "If you miss, I'm telling everyone. If you hit me, I'm telling a lawyer.",
 "Who picked this music? It sounds like a dentist with a secret.",
 "I know where you keep the good leftovers.",
-"Is this a throw or a cry for help?"],
-gutter:[
+"Is this a throw or a cry for help?"],[
+"I'm not drunk. I'm fermented.",
+"I don't have rabies. I have boundaries.",
+"I've been thrown out of better places by uglier people.",
+"This is the longest anyone's looked at me since the divorce.",
+"You grip that thing like a first date.",
+"I'm three. In raccoon years that's a bad knee and a second marriage.",
+"Somebody hold my beer. Actually no. Nobody touches my beer.",
+"My ex threw harder than you, and she only threw my stuff.",
+"I woke up in a dumpster behind a strip mall with a wedding ring on. Nobody's claimed me.",
+"I've had longer relationships with a ham sandwich. Better ones, too.",
+"Hurry up. I've got a hangover booked for nine."],[
+"Nice balls. Rentals? Yeah. I could tell.",
+"That ball's got three holes and it's still deeper than my last boyfriend.",
+"Any slower and I'm charging by the hour. I have a rate.",
+"You bend over like that for everyone, or are we special?",
+"Throw the damn ball. My ass is falling asleep, and it's the best part of me.",
+"I've pissed on nicer shoes than those.",
+"Bless your heart. That's Southern for dumbass.",
+"Linda says you've got potential. Linda's hammered.",
+"I'd give you pointers, but I'm busy staring at your ass. It's judging me back.",
+"You've got the confidence of someone nobody's ever told the truth."],[
+"You look like you apologize during sex.",
+"I went through your nightstand. Those batteries work harder than you do.",
+"Two fingers and a thumb, genius. Don't act like you've never done this before.",
+"I shit in your glove compartment. Bowl however you want.",
+"My safe word is \"gutter.\" You'll be saying it plenty.",
+"I've licked a parking lot for half a hot dog, and I'm still judging you.",
+"Shit or get off the pot, champ. I've seen glaciers with more hustle.",
+"I've got a vasectomy at four, so let's move this along.",
+"Somewhere out there is a bowler who doesn't suck. Anyway, here's you.",
+"You handle that ball like you're scared it'll ask where this is going."]],
+gutter:[[
 "The gutter! My childhood home!",
 "Two gutters to choose from and you went with the classic.",
 "There are ten of us. In a TRIANGLE. Pointing at you.",
 "What were you aiming at, retirement?",
 "Bumpers are for kids and, I'm learning, you.",
-"I flinched for nothing. I want that flinch back.",
-"*Well, that went down the drain like my twenties.",
-"*I've had one-night stands with better follow-through.",
-"*Hell of a shot. Wrong sport, but hell of a shot.",
-"*Damn. Not even a pity graze.",
-"*That's the most disappointed I've been lying down."],
-low:[
-"That's not a score, that's a blood alcohol level.",
+"I flinched for nothing. I want that flinch back."],[
+"Well, that went down the drain like my twenties.",
+"Damn. Not even a pity graze.",
+"Hell of a shot. Wrong sport, but hell of a shot.",
+"I've fallen off barstools with better aim."],[
+"I've had one-night stands with better follow-through.",
+"You missed my whole ass, and it's a generous target.",
+"Congratulations, dumbass. You beat the floor.",
+"That's the most disappointed I've been lying down."],[
+"Holy shit, you missed everything. That takes commitment.",
+"I've seen drunks hit a urinal with better aim. Barely, but still.",
+"What the shit was that? Did the ball owe you money?",
+"Wrong hole, and nobody enjoyed it.",
+"Straight in the gutter. Like your mind, your sex life and my second husband."]],
+low:[[
+"That's not a score, that's a shoe size.",
 "You hit some of us. Like a horoscope.",
 "He was due to retire Friday, you monster. Nice start though.",
 "Statistically, a dropped sandwich does better.",
-"We lost the ones we didn't like anyway.",
-"*Is that it? I've said that before, but never at bowling.",
-"*You couldn't knock over a drunk. I'm the drunk. I'm still up."],
-mid:[
+"We lost the ones we didn't like anyway."],[
+"That's not a score, that's a blood alcohol level.",
+"Is that it? I've said that before, but never at bowling.",
+"You couldn't knock over a drunk. I'm the drunk. I'm still up."],[
+"That was foreplay, right? Tell me that was foreplay.",
+"Cute. Did you bring the rest of your arm, or just the crappy half?",
+"You hit like my ex's lawyer. Slow, soft and still a pain in the ass."],[
+"I've farted harder than that. Just now, actually.",
+"Three seconds and a sad little noise. It's my honeymoon all over again.",
+"Weak-ass roll. I've had bowel movements with more conviction."]],
+mid:[[
 "Okay. Okay! A perfectly average human being.",
 "Halfway decent. Put that on your dating profile.",
 "I felt the breeze on that one. Smelled like effort.",
-"Look at the mess. Who's cleaning this? Not us. Famously.",
-"*Not bad. Buy me a drink and do it again.",
-"*Hey, that was my ride home you just flattened."],
-high:[
+"Look at the mess. Who's cleaning this? Not us. Famously."],[
+"Not bad. Buy me a drink and do it again.",
+"Hey, that was my ride home you just flattened.",
+"Solidly mediocre. I married that once."],[
+"Half-assed, but it's the good half.",
+"Okay, that was kind of hot. I hate that.",
+"You got the bastard who owes me twenty bucks. Bless you."],[
+"Hey asshole, that was almost impressive.",
+"Okay, big swinging... ball. Settle down.",
+"You knocked the piss out of my cousin. Literally. Mind the floor.",
+"Shit, that was decent. Don't let it go to your head. Nothing else has."]],
+high:[[
 "Hey! Some of those were my in-laws! Keep going!",
 "Alright, who's been practicing?",
 "It's getting roomy back here. I don't love it.",
-"I'd like to discuss a surrender. And snacks.",
-"*Holy crap. Is it too late to be your friend?",
-"*I suddenly need to pee. Unrelated."],
-spare:[
+"I'd like to discuss a surrender. And snacks."],[
+"Holy crap. Is it too late to be your friend?",
+"I suddenly need to pee. Unrelated.",
+"I take back about a third of what I said."],[
+"Damn. Somebody's been practicing alone.",
+"Easy, tiger. Some of us bruise, and some of us are into it.",
+"That hurt my ass from all the way over here."],[
+"Holy shit. I'm scared and a little turned on.",
+"You absolute bitch. That was gorgeous.",
+"I just shit a whole corn cob. Thanks for that."]],
+spare:[[
 "Cleaned up after yourself. Your mother would faint.",
 "Fine. Round two. Everybody up. Walk it off.",
-"A spare. Like the tire. And the kid nobody mentions.",
-"*I can't feel my tail. Ten out of ten.",
-"*Two tries, but you finished. That's more than most."],
-strike:[
+"A spare. Like the tire. And the kid nobody mentions."],[
+"I can't feel my tail. Ten out of ten.",
+"Two tries, but you finished. That's more than most."],[
+"Took you twice, but everyone went down. I respect that in a person.",
+"Slow start, strong finish. Where were you during my marriage?",
+"Fine, you cleaned up. Want a medal, or a slap on the ass?"],[
+"Sloppy seconds, and you still nailed it.",
+"Second time's the charm. Ask any of my kids' fathers.",
+"Well, shit. You finished the job. Got a cigarette?"]],
+strike:[[
 "I saw a light. It was a fridge. It was beautiful.",
 "Everyone okay? No? Great. Places, people!",
 "I'm putting this on my résumé as a fall.",
-"That's assault with a deadly polyurethane.",
-"*Son of a biscuit. Okay. Son of a bitch, actually.",
-"*I haven't been knocked flat like that since Reno.",
-"*My ass landed in a different zip code.",
-"*Cancel my plans. Tell my wife. Tell my other wife."],
-miss:[
+"That's assault with a deadly polyurethane."],[
+"I haven't been knocked flat like that since Reno.",
+"Cancel my plans. Tell both my wives.",
+"Son of a biscuit. Where's my other eyebrow?"],[
+"My ass landed in a different zip code.",
+"Son of a bitch. Do I still have a tail?",
+"Ten of us on our backs in one go. You'll get a reputation."],[
+"Holy shit, I saw my own asshole.",
+"Haven't been banged that hard since mating season.",
+"You magnificent asshole. I need a cigarette.",
+"Well, shit. There go my teeth, my dignity and my good bong."]],
+miss:[[
 "Still here. Still gorgeous.",
 "You left me standing. Just like prom.",
 "I'd clap but I'm holding a taquito.",
-"Close only counts in horseshoes and dumpster lids.",
-"*I've dodged child support with less effort.",
-"*You missed. I'm naming my next kid after that gutter."],
-split:[
+"Close only counts in horseshoes and dumpster lids."],[
+"I've dodged child support with less effort.",
+"I've been missed harder than that by my own mother."],[
+"Couldn't hit my fat ass from there? It has its own weather.",
+"Swing and a miss. Story of your damn love life.",
+"Still up! First time I've said that in years."],[
+"Missed me, bitch. Come kiss it better.",
+"You had one shit left to give and you gave it to the back wall.",
+"Still standing, still full of somebody's leftover chili. Oh shit. Stand back."]],
+split:[[
 "Ooh, a split. I know a great lawyer.",
 "We're not speaking, so we stood apart.",
-"Mind the gap, sweetheart.",
-"*Wider than my uncle's pants at a buffet."],
-nacho:["NACHOS. NOBODY MOVE. Okay, everybody move.","Is that real cheese? I don't care. I don't care!","It's a trap. It's a delicious trap.","*I'd sell every one of you for that jalapeño."],
-block:["Ha! Bin lid! Oldest tech in the alley!","Dented my lid. That's coming out of your deposit.","*Lid's up, bitch! Sorry. Adrenaline."],
-dodge:["Yoga. Tuesdays. Look into it.","Cardio, baby!","*Too slow! That's what the sweatband's for, dumbass!"],
-grease:["That's fryer oil. You're welcome."],
-mower:["The HOA sends its regards.","That mower has a badge and no mercy."],
-tenth:["Tenth frame. No pressure. We've all got money on this.","*Last frame. Don't choke. I mean it, nobody here knows CPR."]};
-const RANK=[[0,"Certified litter","Somehow the floor won."],[60,"Curbside pickup","You were there. We can prove that much."],[90,"Gently used","Respectable, in the way a folding chair is."],[120,"Premium garbage","The raccoons have started using your first name."],[150,"Alley menace","Two of them have filed paperwork."],[180,"Raccoon reckoning","They tell their kits about you. At night. To get results."],[220,"Apex trash panda","Nana wants to adopt you. This isn't a joke. She has the forms."]];
+"Mind the gap, sweetheart."],[
+"Wider than my uncle's pants at a buffet.",
+"There's a gap like that on my résumé, too."],[
+"Haven't seen legs spread like that since spring break.",
+"Good luck, hotshot. Even my ass isn't split that wide."],[
+"Holy shit, you could park a minivan in that crack.",
+"Spread wide and nobody's satisfied. Classic."]],
+nacho:[[
+"NACHOS. NOBODY MOVE. Okay, everybody move.",
+"Is that real cheese? I don't care. I don't care!",
+"It's a trap. It's a delicious trap."],[
+"I'd sell every one of you for that jalapeño.",
+"I'd leave my wife for this cheese. I've left wives for less."],[
+"Back off, bitches, the guac is mine.",
+"I'll regret this in an hour, and so will everyone downwind."],[
+"Oh shit, it's the good queso. Somebody hold my pants.",
+"I'd do unspeakable things for this dip. I've done them for worse."]],
+block:[[
+"Ha! Bin lid! Oldest tech in the alley!",
+"Dented my lid. That's coming out of your deposit."],[
+"Blocked! Like my ex, my mother and the whole damn IRS."],[
+"Lid's up, bitch! Sorry. Adrenaline.",
+"Clang! That's the sound of you being wrong, dumbass."],[
+"Eat lid, asshole!",
+"Get that weak shit off my porch!"]],
+dodge:[[
+"Yoga. Tuesdays. Look into it.",
+"Cardio, baby!"],[
+"Too slow! I've dodged subpoenas faster than that."],[
+"Too slow! That's what the sweatband's for, dumbass!"],[
+"Not today, shithead! I do Pilates!",
+"Missed my ass by a mile, and it's a mile wide!"]],
+grease:[[
+"That's fryer oil. You're welcome."],[
+"Careful. That's last week's wings and this week's regret."],[
+"Slippery when wet. So I've been told."],[
+"That's not all fryer oil. I don't want to talk about that shit."]],
+mower:[[
+"The HOA sends its regards.",
+"That mower has a badge and no mercy."],[
+"Hit it again and you'll get one hell of a letter."],[
+"Even the mower thinks your lawn looks like ass."],[
+"Ha! Screwed by the HOA. Welcome to homeownership, shithead."]],
+tenth:[[
+"Tenth frame. No pressure. We've all got money on this."],[
+"Last frame. Don't choke. I mean it, nobody here knows CPR."],[
+"Tenth frame. Clench something."],[
+"Last frame. Don't shit the bed. I already did, and it's a whole thing."]]};
+// [minimum score, rank, then the verdict for clean, 1, 2 and 3 peppers]
+const RANK=[
+[0,"Certified litter","Somehow the floor won.","The floor won, and it was just lying there.","The floor kicked your ass without getting up.","We've passed kidney stones with more game than that."],
+[60,"Curbside pickup","You were there. We can prove that much.","You were there. So was the beer. The beer did more.","You showed up. So does a rash.","Not good, not bad, just lingering. Like a fart in an elevator."],
+[90,"Gently used","Respectable, in the way a folding chair is.","Respectable, for somebody in rented shoes.","Used, scuffed, still gets it done. Same, babe.","Perfectly okay. Nobody's ever screamed that in bed, but still."],
+[120,"Premium garbage","The raccoons have started using your first name.","The raccoons have started buying you drinks. With your money.","Damn. They've stopped laughing at you and started laughing near you.","Hot garbage, and we mean that in the filthiest way."],
+[150,"Alley menace","Two of them have filed paperwork.","Two of them have filed paperwork. One of them proposed.","You bruised ten asses tonight. Professionally.","Ten raccoons are icing their balls because of you. Even Nana."],
+[180,"Raccoon reckoning","They tell their kits about you. At night. To get results.","They tell their kits about you. Then they pour a stiff one.","They tell their kits about you. The kits are in therapy.","Holy shit. Linda has given up bowling, men and solid food."],
+[220,"Apex trash panda","Nana wants to adopt you. This isn't a joke. She has the forms.","Nana wants to adopt you. Uncle Phil wants a loan.","Nana wants to adopt you. Uncle Phil wants your number.","Nana says you can park in her dumpster anytime. She winked. Run."]];
+const HEAT=['Clean','Sassy','Rude','Filthy'];
 const LANES=[{n:'Sunset Lanes',d:'Straight and honest. Good place to start.'},{n:'Loading Dock',d:'Fryer grease. It doubles your drift.'},{n:'Maple Court',d:'Crowned road, plus the HOA mower.'}];
 
 // ---------- state ----------
 const $=i=>document.getElementById(i),cv=$('cv'),g=cv.getContext('2d');
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('ttl.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('ttl.'+k,JSON.stringify(v))}catch{}}};
-let S={scr:'title',lane:store.get('lane',0),np:store.get('np',1),adult:store.get('adult',true),pl:[[]],nach:[3],cur:0};
+let S={scr:'title',lane:store.get('lane',0),np:store.get('np',1),spice:store.get('spice',store.get('adult',true)?2:0),pl:[[]],nach:[3],cur:0};
 let W={lane:S.lane,ball:null,pins:rack(),grease:[],mow:{x:0,z:3,cool:0},ev:[]};
 let mode='idle',T=0,wait=0,aim=0,spin=0,keys=false,shake=0,bits=[],tray=null,before=10,used={},paused=false,talkAt=2,hits=0;
 const newBall=()=>({x:0,z:0,vx:0,vz:0,hook:0,gut:0,live:false,roll:0});
 W.ball=newBall();
 const R=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
-function line(k){
-  const a=L[k].filter(s=>S.adult||s[0]!=='*'),u=used[k]||(used[k]=[]);
-  let o=a.filter(s=>!u.includes(s));if(!o.length){u.length=0;o=a}
-  const s=pick(o);u.push(s);return s.replace(/^\*/,'');
+function line(k,own){ // mostly this pepper level, sometimes the one below it, and no repeats until they run out
+  const t=L[k],n=S.spice,u=used[k]||(used[k]=[]),free=a=>a.filter(s=>!u.includes(s));
+  let o=free(n&&!own&&Math.random()<.25?t[n-1]:t[n]);
+  if(!o.length)o=free(t[n]);if(!o.length&&n)o=free(t[n-1]);if(!o.length){u.length=0;o=t[n]}
+  const s=pick(o);u.push(s);return s;
 }
 
 // ---------- sound (all synthesised here) ----------
@@ -512,13 +636,13 @@ function draw(){
 
 // ---------- talking ----------
 let talker=null,talkEnd=0;
-function say(k,who){
+function say(k,who,own){
   const live=W.pins.filter(p=>p.up&&!p.gone);talker=who||pick(live.length?live:W.pins);
-  const s=line(k),el=$('say');el.innerHTML='<small></small><span></span>';el.firstChild.textContent=NAMES[talker.i];el.lastChild.textContent=s;
+  const s=line(k,own),el=$('say');el.innerHTML='<small></small><span></span>';el.firstChild.textContent=NAMES[talker.i];el.lastChild.textContent=s;
   const q=P(talker.x,talker.z),bw=el.offsetWidth,bh=el.offsetHeight,x=Math.max(8,Math.min(w-bw-8,q.x-bw/2)),top=S.scr==='title'?$('title').querySelector('h1').getBoundingClientRect().bottom+2:$('hud').offsetHeight+2;
   let y=q.y-q.s*.9-bh-(talker.i===9||talker.i===4?14:0);if(y<top)y=top;
   el.style.left=x+'px';el.style.top=y+'px';el.style.setProperty('--t',Math.max(22,Math.min(bw-22,q.x-x))+'px');el.classList.add('on');
-  talkEnd=T+1.6+s.length*.045;talkAt=talkEnd+R(2.5,5);sfx.talk(talker.i,s.length);
+  talkEnd=T+1.6+s.length*.045;talkAt=talkEnd+R(2.5,5)*[1,1,.8,.6][S.spice];sfx.talk(talker.i,s.length);
 }
 const hush=()=>{$('say').classList.remove('on');talker=null};
 function shout(a,b){const e=$('shout');e.children[0].textContent=a;e.children[1].textContent=b;e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}
@@ -549,7 +673,7 @@ function setup(fresh){
 }
 function start(){
   audio();S.scr='play';S.pl=Array.from({length:S.np},()=>[]);S.nach=S.pl.map(()=>3);S.cur=0;used={};
-  store.set('lane',S.lane);store.set('np',S.np);store.set('adult',S.adult);view();hush();setup(true);
+  store.set('lane',S.lane);store.set('np',S.np);store.set('spice',S.spice);view();hush();setup(true);
 }
 function view(){$('title').hidden=S.scr!=='title';$('hud').hidden=$('foot').hidden=S.scr!=='play';$('end').hidden=S.scr!=='end';$('menu').hidden=!paused;if(S.scr==='title')menuUI()}
 function bowl(dir,speed,hook){
@@ -582,7 +706,7 @@ function finish(){
   S.scr='end';mode='idle';hush();const t=S.pl.map(r=>tally(r).total),m=Math.max(...t),wi=t.indexOf(m),r=S.pl[wi],rk=RANK.filter(a=>m>=a[0]).pop(),bk='best'+S.lane,old=store.get(bk,0);
   if(m>old)store.set(bk,m);
   const q=tally(r).marks.join(''),ct=c=>q.split(c).length-1;
-  $('eT').textContent=S.np>1?(t.filter(x=>x===m).length>1?'A tie. Nobody is happy.':`Player ${wi+1} wins`):rk[1];$('eN').textContent=m;$('eQ').textContent=rk[2];
+  $('eT').textContent=S.np>1?(t.filter(x=>x===m).length>1?'A tie. Nobody is happy.':`Player ${wi+1} wins`):rk[1];$('eN').textContent=m;$('eQ').textContent=rk[2+S.spice];
   $('eS').innerHTML=[['Strikes',ct('X')],['Spares',ct('/')],['Zeroes',ct('-')],['Nachos left',S.nach[wi]]].map(a=>`<li><b>${a[1]}</b>${a[0]}</li>`).join('');
   $('eB').textContent=(S.np>1?t.map((x,i)=>`P${i+1}: ${x}`).join('   ')+'. ':'')+(m>old?`New best at ${LANES[S.lane].n}.`:`Best at ${LANES[S.lane].n}: ${old}.`);
   $('eC').textContent='Copy score';$('eC').dataset.t=`I bowled ${m} against ten drunk raccoons at ${LANES[S.lane].n}. Rank: ${rk[1]}. (Trash Talk Lanes)`;view();keep();
@@ -657,11 +781,19 @@ const tap=(i,f)=>$(i).addEventListener('click',f);
 function menuUI(){
   $('lanes').innerHTML=LANES.map((l,i)=>{const b=store.get('best'+i,0);return`<button class="pick" data-i="${i}" aria-pressed="${i===S.lane}">${l.n}<small>${l.d}</small>${b?`<small>Best: ${b}</small>`:''}</button>`}).join('');
   $('players').innerHTML=[1,2,3,4].map(i=>`<button class="pick" data-i="${i}" aria-pressed="${i===S.np}">${i}</button>`).join('');
-  $('jA').setAttribute('aria-pressed',S.adult);$('jC').setAttribute('aria-pressed',!S.adult);
+  spiceUI();
+}
+const all=q=>document.querySelectorAll(q);
+function spiceUI(){
+  const pep='<svg viewBox="0 0 32 32" aria-hidden="true"><path class="b" d="M14 9.5c4-2.500 9-1.500 11 2.500 2.500 5-1 11.500-8 14.500-4.500 2-9.500 2-13 .5 5-1 8.500-4 9.500-8.500.700-3-1.500-6.500.5-9z"/><path class="s" d="M12.500 11.500c1-3.500 4-4.800 7-4.500 3 .300 5.500 2 6 5.500-2-1.800-3.500-2-5-.8-1.300-1.700-3.300-1.900-4.500-.2-1-.9-2.200-.9-3.500 0z"/><path d="M19.500 7c-.2-2 .7-3.500 2.700-4.300" fill="none" stroke-width="3"/></svg>';
+  all('.peps').forEach(e=>e.innerHTML=HEAT.map((n,i)=>i?`<button class="pick pep ${i<=S.spice?'on':''}" data-i="${i}" aria-pressed="${i===S.spice}" aria-label="${i} pepper${i>1?'s':''}: ${n}">${pep}</button>`:`<button class="pick" data-i="0" aria-pressed="${!S.spice}">Clean</button>`).join(''));
+  all('.heat').forEach(e=>{e.textContent=S.spice?HEAT[S.spice]:'';e.hidden=!S.spice});
 }
 $('lanes').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.lane=+b.dataset.i;hazards();paint();menuUI()}});
 $('players').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.np=+b.dataset.i;menuUI()}});
-tap('jA',()=>{S.adult=true;menuUI()});tap('jC',()=>{S.adult=false;hush();menuUI()});
+all('.peps').forEach(e=>e.addEventListener('click',v=>{const b=v.target.closest('button');if(!b)return;
+  S.spice=+b.dataset.i;store.set('spice',S.spice);spiceUI();e.querySelector(`[data-i="${S.spice}"]`).focus({preventScroll:true});
+  if(S.scr==='title'){audio();hush();say('idle',null,true)}else{hush();keep()}})); // the title screen plays a sample straight away
 tap('go',start);tap('eA',start);
 const home=()=>{S.scr='title';mode='idle';paused=false;W.ball=newBall();hush();talkAt=T+1;view();W.pins=cast();keep()};
 tap('eV',home);tap('mQuit',home);
@@ -679,9 +811,9 @@ const snap=()=>({S,pins:W.pins.filter(p=>p.up).map(p=>({i:p.i,x:p.to?p.to.x:p.x,
 function keep(){store.set('game',S.scr==='play'?snap():null)}
 window.claude?.hot?.snapshot?.(snap);
 function boot(d){
-  const s=d?.S?d:store.get('game',null);size();snd();
+  const s=d?.S?d:store.get('game',null);size();snd();spiceUI();
   if(s?.S?.scr==='play'&&s.S.pl?.length){
-    S=s.S;const at=S.pl.map(q=>where(q).f);S.cur=at.indexOf(Math.min(...at));if(where(S.pl[S.cur]).done){S.scr='title'}else{const n=where(S.pl[S.cur]),base=rack();setup(true);if(!n.fresh&&s.pins?.length){W.pins=s.pins.map(p=>({...base[p.i],...p}));before=W.pins.length;hud()}paint()}
+    S=s.S;S.spice??=S.adult===false?0:2;const at=S.pl.map(q=>where(q).f);S.cur=at.indexOf(Math.min(...at));if(where(S.pl[S.cur]).done){S.scr='title'}else{const n=where(S.pl[S.cur]),base=rack();setup(true);if(!n.fresh&&s.pins?.length){W.pins=s.pins.map(p=>({...base[p.i],...p}));before=W.pins.length;hud()}paint()}
   }else hazards();
   view();if(S.scr==='title')W.pins=cast();document.fonts?.ready.then(()=>{if(S.scr==='title')W.pins=cast()});requestAnimationFrame(tick);
 }

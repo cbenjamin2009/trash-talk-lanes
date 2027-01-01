@@ -11,7 +11,11 @@ Ten raccoons have taken over your bowling alley. They drink, they heckle and the
 - A raccoon holding a bin lid needs a square hit. One in a sweatband will dodge.
 - Nachos make the surviving raccoons bunch together. You get three per game, so save them for splits.
 
-There are three lanes, one to four players on one device, and a switch between adult and clean jokes.
+There are three lanes and one to four players on one device.
+
+## Spice level
+
+Pick how rude the raccoons get on the title screen or in the pause menu: clean, one pepper (sassy), two (rude) or three (filthy).
 
 ## Running it
 
