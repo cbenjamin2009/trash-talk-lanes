@@ -11,7 +11,16 @@ Ten raccoons have taken over your bowling alley. They drink, they heckle and the
 - A raccoon holding a bin lid needs a square hit. One in a sweatband will dodge.
 - Nachos make the surviving raccoons bunch together. You get three per game, so save them for splits.
 
-There are three lanes and one to four players on one device.
+## Ways to play
+
+- **Classic:** ten frames, one to four players on one device. The Landlord crashes the tenth and takes more than one hit to evict.
+- **Strike rush:** sixty seconds of full racks. Strikes in a row pay more.
+- **Clean-up:** ten nasty leftovers, one ball each.
+- **Daily Dumpster:** the same lane and hazards for everyone each day, with one try.
+
+Finish a game and you can send a challenge link. It carries your score, the same racks and hazards, and an insult. Nothing is stored on a server; it is all in the link.
+
+There are five lanes, each with its own hazard, optional foam bumpers, and a locker of seven extra balls to earn by playing.
 
 ## Spice level
 
