@@ -962,8 +962,8 @@ function settleQuick(){
     if(clr){q.clr++;k='spare';shout('Cleared!',`${n+5} points.`);sfx.spare();burst(14)}else k=n?'split':'miss';
   }
   hud();keep();
-  if(!ru||!clr&&Math.random()<.5)setTimeout(()=>id===gid&&S.scr==='play'&&say(k),ru?60:clr?1100:250);
-  setTimeout(()=>{if(id!==gid||S.scr!=='play')return;(ru?q.t>0:q.i<10)?quick():finish()},ru?(clr?750:550):clr?3000:2200);
+  if(!ru||!clr&&Math.random()<.5)setTimeout(()=>id===gid&&S.scr==='play'&&say(k),ru?60:clr?900:100);
+  setTimeout(()=>{if(id!==gid||S.scr!=='play')return;(ru?q.t>0:q.i<10)?quick():finish()},ru?(clr?750:550):clr?2100:1500);
 }
 function settle(){
   if(S.q)return settleQuick();const id=gid;
@@ -1067,7 +1067,7 @@ function tick(ms){
       if(e[0]==='bump'){sfx.bump();if(Math.random()<.4&&!talker)say('bump')}
       if(e[0]==='mower'){sfx.lid();say('mower')}
     }
-    if(!W.ball.live){wait+=dt;if(wait>(S.mode===1?.25:.95))settle()}
+    if(!W.ball.live){wait+=dt;if(wait>[.95,.25,.45,.95][S.mode])settle()}
   }else if(mode==='after'){for(let i=0;i<sub;i++)step(W,dt/sub);W.ev.length=0}
   if(S.mode===1&&S.scr==='play'&&S.q.on&&S.q.t>0){
     const q=S.q,c=Math.ceil(q.t);q.t=Math.max(0,q.t-dt);const n=Math.ceil(q.t);
