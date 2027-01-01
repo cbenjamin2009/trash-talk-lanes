@@ -265,7 +265,7 @@ function tally(r){ // ten-pin scoring: returns {cum:[10], marks:[10], total, max
     }else{
       m=a===10?'X':ch(a);
       if(b!=null)m+=' '+(a===10?(b===10?'X':ch(b)):a+b===10?'/':ch(b));
-      if(c!=null)m+=' '+(c===10&&(b===10||a+b===10)?'X':a===10&&b!==10&&b+c===10?'/':ch(c));
+      if(c!=null)m+=' '+(c===10&&(a===10?b===10:a+b===10)?'X':a===10&&b!==10&&b+c===10?'/':ch(c));
       if(b!=null&&(a+b<10||c!=null))s=a+b+(c||0);
     }
     if(s==null)ok=false;
@@ -273,6 +273,10 @@ function tally(r){ // ten-pin scoring: returns {cum:[10], marks:[10], total, max
     marks.push(m);
   }
   return{cum,marks,total:t};
+}
+function strikeRun(r){ // how many strikes in a row the latest throws make
+  const k=[];let up=10,i=0;for(let f=0;i<r.length;i++){const s=up===10&&(f>8||!k.half)&&r[i]===10;k.push(s);if(f<9){if(s||k.half){f++;k.half=false}else k.half=true;up=10}else up=up-r[i]||10}
+  let n=0;for(let j=k.length-1;j>=0&&k[j];j--)n++;return n;
 }
 function where(r){ // which frame and ball comes next: {f, ball, fresh, done}
   let i=0;
@@ -618,6 +622,11 @@ function line(k,own){ // mostly this pepper level, sometimes the one below it, a
   const s=pick(o);u.push(s);return s;
 }
 
+// ---------- timers on the game clock: they stop when paused and vanish with the game they belong to ----------
+let jobs=[];
+const later=(ms,f)=>jobs.push({t:T+ms/1000,f,g:gid});
+function runJobs(){const due=jobs.filter(j=>j.t<=T);if(!due.length)return;jobs=jobs.filter(j=>j.t>T);for(const j of due)if(j.g===gid)j.f()}
+
 // ---------- ball locker ----------
 let st={gut:0,nach:0,turkey:0,sp3:0,evict:0,hi:0,...store.get('st',{})},won=[];
 st.hi=Math.max(st.hi,...LANES.map((l,i)=>store.get('best'+i,0)));
@@ -919,8 +928,8 @@ function setup(fresh){
   }else{W.pins=W.pins.filter(p=>p.up);W.grease.forEach(a=>a.hit=0)}
   gust();before=W.pins.length;mode='ready';hits=0;hud();pill();talkAt=T+(fresh?1.5:2.6);
   $('hint').textContent=r.length<2?'Slide to line up. Flick up to bowl.':r.length<4?'Curve your flick to hook the ball.':'';
-  if(n.f===9&&n.ball===0){talkAt=T+9;setTimeout(()=>mode==='ready'&&shout('Boss frame!','The Landlord is here about the rent.'),500);setTimeout(()=>{const b=W.pins.find(p=>p.boss);if(mode==='ready'&&b)say('boss',b)},2500);setTimeout(()=>mode==='ready'&&!talker&&say('tenth'),9000)}
-  else if(S.lane>2&&Math.random()<.35)setTimeout(()=>mode==='ready'&&!talker&&say(S.lane===3?'rule':'wind'),1100);
+  if(n.f===9&&n.ball===0){talkAt=T+9;later(500,()=>mode==='ready'&&shout('Boss frame!','The Landlord is here about the rent.'));later(2500,()=>{const b=W.pins.find(p=>p.boss);if(mode==='ready'&&b)say('boss',b)});later(9000,()=>mode==='ready'&&!talker&&where(S.pl[S.cur]).f===9&&say('tenth'))}
+  else if(S.lane>2&&Math.random()<.35)later(1100,()=>mode==='ready'&&!talker&&say(S.lane===3?'rule':'wind'));
 }
 const dayDone=()=>{const q=store.get('daily',{});return q.d===dayNo()?q:null};
 const dayGame=()=>{const q=store.get('dgame',null);return q?.S?.seed===dayNo()?q:null};
@@ -935,7 +944,7 @@ function start(seed,target){
 function setMode(m){S.mode=m;S.lane=m===3?dayLane(dayNo()):store.get('lane',0);rnd=Math.random;hazards();gust();paint();menuUI();W.pins=cast()}
 function view(){$('title').hidden=S.scr!=='title';$('hud').hidden=$('foot').hidden=S.scr!=='play';$('end').hidden=S.scr!=='end';$('menu').hidden=!paused;if(S.scr==='title')menuUI()}
 function bowl(dir,speed,hook){
-  if(mode!=='ready')return;audio();const b=W.ball,q=BALLS[b.t];if(S.mode===1)S.q.on=true;
+  if(mode!=='ready'||paused)return;audio();const b=W.ball,q=BALLS[b.t];if(S.mode===1)S.q.on=true;
   b.vz=Math.max(3.1,Math.min(6.4,speed))*(W.rule.fast||1)*q.v;b.vx=Math.max(-.3,Math.min(.3,dir))*b.vz;b.hook=Math.max(-1.5,Math.min(1.5,hook))*q.hk;b.live=true;b.z=.01;mode='roll';wait=0;hush();drag=null;tray=null;hud();$('hint').textContent='';
 }
 function leftovers(seed){ // three easy, four awkward, three cruel
@@ -951,7 +960,7 @@ function quick(){ // deal the next rack in Strike rush or Clean-up
   $('hint').textContent=ru?(q.on?'':'The clock starts on your first throw.'):q.i?'':'One ball each. Nachos pull them together.';
 }
 function settleQuick(){
-  const q=S.q,ru=S.mode===1,left=W.pins.filter(p=>p.up).length,n=before-left,clr=!left,id=gid,g0=W.ball.gut;let k=g0&&!n?'gutter':n<4?'low':n<7?'mid':'high';
+  const q=S.q,ru=S.mode===1,left=W.pins.filter(p=>p.up).length,n=before-left,clr=!left,g0=W.ball.gut;let k=g0&&!n?'gutter':n<4?'low':n<7?'mid':'high';
   mode='after';q.down+=n;if(g0)mark(s=>s.gut++);
   if(ru){
     q.throws++;
@@ -962,14 +971,14 @@ function settleQuick(){
     if(clr){q.clr++;k='spare';shout('Cleared!',`${n+5} points.`);sfx.spare();burst(14)}else k=n?'split':'miss';
   }
   hud();keep();
-  if(!ru||!clr&&Math.random()<.5)setTimeout(()=>id===gid&&S.scr==='play'&&say(k),ru?60:clr?900:100);
-  setTimeout(()=>{if(id!==gid||S.scr!=='play')return;(ru?q.t>0:q.i<10)?quick():finish()},ru?(clr?750:550):clr?2100:1500);
+  if(!ru||!clr&&Math.random()<.5)later(ru?60:clr?900:100,()=>say(k));
+  later(ru?(clr?750:550):clr?2100:1500,()=>(ru?q.t>0:q.i<10)?quick():finish());
 }
 function settle(){
-  if(S.q)return settleQuick();const id=gid;
+  if(S.q)return settleQuick();
   const left=W.pins.filter(p=>p.up).length,n=before-left,r=S.pl[S.cur],was=where(r);r.push(n);const now=where(r);
   const strike=was.fresh&&n===10,spare=!was.fresh&&left===0,ev=W.evict;let k;W.evict=false;if(W.ball.gut)mark(s=>s.gut++);if(ev)mark(s=>s.evict++);
-  if(strike){let c=0;for(let i=r.length-1;i>=0&&r[i]===10;i--)c++;if(c>2)mark(s=>s.turkey++);shout('Strike!',c>=4?c+' in a row. Call someone.':c===3?'Three in a row. Hide the good trash.':c===2?'Two in a row. They look worried.':'Garbage day came early.');sfx.strike();burst(36);shake=1;k='strike'}
+  if(strike){const c=strikeRun(r);if(c>2)mark(s=>s.turkey++);shout('Strike!',c>=4?c+' in a row. Call someone.':c===3?'Three in a row. Hide the good trash.':c===2?'Two in a row. They look worried.':'Garbage day came early.');sfx.strike();burst(36);shake=1;k='strike'}
   else if(spare){shout('Spare!','Every last one of them, eventually.');sfx.spare();burst(16);k='spare'}
   else if(W.ball.gut&&!n)k='gutter';
   else if(!was.fresh&&!n)k='miss';
@@ -978,15 +987,14 @@ function settle(){
   if(ev){k='bossDown';if(strike||spare)$('shout').children[1].textContent='The Landlord has been evicted.';else{shout('Evicted!','The Landlord is out. The rent is not paid.');sfx.spare();burst(20)}}
   mode='after';hud();keep();
   const p=pick(W.pins.filter(q=>left?q.up:!q.gone)||W.pins)||W.pins[0];
-  setTimeout(()=>id===gid&&S.scr==='play'&&say(k,left?p:{...p,x:0,z:7}),strike||spare?1500:250);
+  later(strike||spare?1500:250,()=>say(k,left?p:{...p,x:0,z:7}));
   const over=now.done,frame=over||now.f!==was.f;
-  setTimeout(()=>{
-    if(id!==gid||S.scr!=='play')return;
+  later(strike||spare?3900:2700,()=>{
     if(frame&&S.pl.length>1){S.cur=(S.cur+1)%S.pl.length}
     if(S.pl.every(q=>where(q).done))return finish();
     if(over&&S.pl.length===1)return finish();
     setup(frame||now.fresh);keep();
-  },strike||spare?3900:2700);
+  });
 }
 const isSplit=()=>{const a=W.pins.filter(p=>p.up);if(a.some(p=>p.i===0))return false;const x=a.map(p=>p.x).sort((m,n)=>m-n);return x.some((v,i)=>i&&v-x[i-1]>.7)};
 const bestKey=()=>S.mode===3?'day':['best','rush','clean'][S.mode]+S.lane+(S.bump?'b':'');
@@ -1010,7 +1018,7 @@ function finish(){
 // ---------- challenge links: everything lives in the address, so there is no server ----------
 let my=null,dare=null;
 const SITE=location.protocol==='https:'&&/github\.io$/.test(location.hostname)?location.origin+location.pathname:'https://cbenjamin2009.github.io/trash-talk-lanes/';
-const tidy=s=>String(s).replace(/[^\p{L}\p{N} '-]/gu,'').trim().slice(0,14);
+const tidy=s=>[...String(s).replace(/[^\p{L}\p{N} '-]/gu,'').trim()].slice(0,14).join('');
 const place=q=>`${q.mode===3?`the Daily Dumpster #${q.seed}`:MODES[q.mode].n} at ${LANES[q.lane].n}${q.bump?', with bumpers':''}`;
 const taunter=q=>q.seed%10;
 function link(q,name){return`${SITE}#dare.1.${q.mode}.${q.lane}.${q.score}.${q.seed}.${q.bump}.${q.heat}.${q.ix}.${encodeURIComponent(name).replace(/'/g,'%27')}`}
@@ -1051,7 +1059,7 @@ function nachos(){
 // ---------- loop ----------
 let last=0;
 function tick(ms){
-  requestAnimationFrame(tick);const dt=Math.min(.12,(ms-last)/1000||.016),sub=Math.ceil(dt/.004);last=ms;if(paused)return;T+=dt;music();
+  requestAnimationFrame(tick);const dt=Math.min(.12,(ms-last)/1000||.016),sub=Math.ceil(dt/.004);last=ms;if(paused)return;T+=dt;music();runJobs();
   W.mow.v=Math.cos(T*.95);W.mow.x=Math.sin(T*.95)*.82;
   if(mode==='roll'){
     for(let i=0;i<sub;i++)step(W,dt/sub);
@@ -1078,6 +1086,7 @@ function tick(ms){
   for(const p of W.pins){
     if(p.drop){p.drop=Math.max(0,p.drop-dt*1500);if(!p.drop&&p.boss){shake=1;sfx.boom()}if(!p.drop){p.hop=.7;if(AC&&S.scr==='play')tone(R(130,190),AC.currentTime,.07,.25,'square',80)}}
     if(p.hop)p.hop=Math.max(0,p.hop-dt*3);if(!p.up&&p.t>2)p.gone=true;
+    if(!p.up)p.to=null;
     if(p.to){const k=Math.min(1,dt*4);p.x+=(p.to.x-p.x)*k;p.z+=(p.to.z-p.z)*k;p.hop=Math.abs(Math.sin(T*13+p.i))*.5;if(Math.hypot(p.to.x-p.x,p.to.z-p.z)<.01){p.x=p.to.x;p.z=p.to.z;p.to=null;p.hop=0}}
   }
   if(tray&&tray.y)tray.y=Math.max(0,tray.y-dt*900);
@@ -1110,7 +1119,7 @@ const lift=e=>{
 };
 cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',lift);
 addEventListener('keydown',e=>{
-  if(S.scr!=='play'||!$('dare').hidden||e.metaKey||e.ctrlKey)return;if(e.key==='Escape'){paused=!paused;view();return}
+  if(S.scr!=='play'||!$('dare').hidden||e.metaKey||e.ctrlKey)return;if(e.key==='Escape'){paused=!paused;drag=null;view();return}
   if(paused||mode!=='ready'||e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;const k=e.key.toLowerCase(),b=W.ball;
   const m={arrowleft:()=>b.x=Math.max(-.82,b.x-.05),arrowright:()=>b.x=Math.min(.82,b.x+.05),a:()=>aim=Math.max(-.2,aim-.012),d:()=>aim=Math.min(.2,aim+.012),z:()=>spin=Math.max(-1.2,spin-.2),x:()=>spin=Math.min(1.2,spin+.2),n:nachos,' ':()=>bowl(aim,4.8,spin)}[k];
   if(m){e.preventDefault();keys=true;m();if(mode==='ready')$('hint').textContent='Arrows move, A/D aim, Z/X spin, space bowls.'}
@@ -1155,7 +1164,7 @@ tap('bBump',()=>{S.bump=!S.bump;store.set('bump',S.bump);menuUI()});
 tap('go',()=>start());tap('eA',()=>S.target?start(S.seed,S.target):start());
 const home=()=>{S.scr='title';gid++;S.q=S.target=null;S.bump=store.get('bump',false);mode='idle';paused=false;W.ball=newBall();hush();talkAt=T+1;setMode(S.mode);view();W.pins=cast();keep()};
 tap('eV',home);tap('mQuit',home);
-tap('bMenu',()=>{paused=true;$('mQuit').textContent=S.mode===3?'Save and quit':'Quit to title';if(rum)rum.gain.value=0;view()});tap('mBack',()=>{paused=false;view()});
+tap('bMenu',()=>{paused=true;drag=null;$('mQuit').textContent=S.mode===3?'Save and quit':'Quit to title';if(rum)rum.gain.value=0;view()});tap('mBack',()=>{paused=false;view()});
 const snd=()=>{$('bSnd').textContent=sndOn?'Sound on':'Sound off';$('bSnd').setAttribute('aria-pressed',sndOn);$('mMus').textContent='Music: '+(musOn?'on':'off')};
 tap('bSnd',()=>{sndOn=!sndOn;store.set('snd',sndOn);audio();if(AC)out.gain.value=sndOn?.8:0;snd()});
 tap('mMus',()=>{musOn=!musOn;store.set('mus',musOn);audio();if(AC)mus.gain.value=musOn?.3:0;snd()});
@@ -1165,15 +1174,17 @@ document.addEventListener('visibilitychange',()=>{if(AC)document.hidden?AC.suspe
 addEventListener('resize',size);
 
 // ---------- survive a reload mid-game ----------
-const snap=()=>({S,haz:{grease:W.grease,rule:W.rule,wind:W.wind},pins:W.pins.filter(p=>p.up).map(p=>({i:p.i,x:p.to?p.to.x:p.x,z:p.to?p.to.z:p.z,lid:p.lid,dodge:p.dodge,...(p.boss?{boss:true,hp:p.hp,r:p.r,m:p.m}:{})}))});
+const snap=()=>({S,dealt:mode==='ready',haz:{grease:W.grease,rule:W.rule,wind:W.wind},pins:W.pins.filter(p=>p.up).map(p=>({i:p.i,x:p.to?p.to.x:p.x,z:p.to?p.to.z:p.z,lid:p.lid,dodge:p.dodge,...(p.boss?{boss:true,hp:p.hp,r:p.r,m:p.m}:{})}))});
 function keep(){const p=S.scr==='play';store.set('game',p&&S.mode!==1?snap():null);if(p&&S.mode===3)store.set('dgame',snap())}
 window.claude?.hot?.snapshot?.(snap);
 function resume(s){
   const o=s.S;S={...S,...o,scr:'play'};if(o.spice==null)S.spice=o.adult===false?0:2;
-  if(S.q){if(S.mode===1||S.q.i>9)return false;const nk=[...S.nach];paint();gid++;quick();S.nach=nk;hud();return true}
+  if(S.q){if(S.mode===1||S.q.i>9)return false;const nk=[...S.nach];paint();gid++;quick();if(s.dealt!==false)S.nach=nk;hud();return true}
   const at=S.pl.map(q=>where(q).f);S.cur=at.indexOf(Math.min(...at));if(where(S.pl[S.cur]).done)return false;
-  const nk=[...S.nach],n=where(S.pl[S.cur]),base=rack();paint();gid++;setup(true);S.nach=nk;if(s.haz){Object.assign(W,s.haz);pill()}
-  if(!n.fresh&&s.pins?.length){W.pins=s.pins.map(p=>({...base[p.i%10],...p}));before=W.pins.length}
+  const nk=[...S.nach],n=where(S.pl[S.cur]),base=rack();paint();gid++;
+  if(!n.fresh&&s.pins?.length){ // mid-frame: same survivors, same hazards
+    W.pins=s.pins.map(p=>({...base[p.i%10],...p}));W.rule={};Object.assign(W,s.haz||{},{lane:S.lane,bump:S.bump&&S.mode!==3});setup(false);
+  }else{setup(true);if(s.dealt!==false)S.nach=nk} // new rack: the seed deals it again exactly
   hud();return true;
 }
 function boot(d){
