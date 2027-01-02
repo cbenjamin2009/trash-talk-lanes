@@ -922,6 +922,14 @@ function pill(){
   const a=Math.abs(W.wind),t=S.lane===3&&W.rule.n?`House rule: ${W.rule.n}, ${W.rule.d}`:S.lane===4?`${a<.4?'Light breeze':a<.65?'Stiff wind':'Howling wind'}, blowing ${W.wind<0?'left':'right'}`:'';
   $('pill').textContent=t;$('pill').hidden=!t;
 }
+function elbowRoom(a){ // survivors shoved together step apart, so nobody stands inside anybody else
+  for(const p of a){if(p.to){p.x=p.to.x;p.z=p.to.z;p.to=null}p.slide=0;p.hop=0}
+  for(let n=0;n<20;n++)for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){
+    const p=a[i],q=a[j],dx=q.x-p.x||.01,dz=q.z-p.z,d=Math.hypot(dx,dz),gap=(p.r+q.r)*.9-d;
+    if(gap>0){const x=dx/d*gap/2,z=dz/d*gap/2;p.x-=x;p.z-=z;q.x+=x;q.z+=z}
+  }
+  for(const p of a){p.x=Math.max(-.95,Math.min(.95,p.x));p.z=Math.min(7.5,p.z)}
+}
 function setup(fresh){
   const r=S.pl[S.cur],n=where(r);W.ball=newBall(ballId());aim=spin=0;tray=null;W.mow.cool=0;rnd=rng(S.seed*7919+n.f*101+n.ball*13);
   if(fresh){
@@ -930,7 +938,7 @@ function setup(fresh){
     if(W.rule.dodge){W.pins[3].dodge=W.pins[5].dodge=true}else if(n.f>0&&rnd()<.4)W.pins[pk([3,5,6,9])].dodge=true;
     if(W.rule.nacho)S.nach[S.cur]++;
     if(n.f===9&&n.ball===0){evictee(W.pins[4]);W.pins[4].drop=still?0:h*1.5}
-  }else{W.pins=W.pins.filter(p=>p.up);W.grease.forEach(a=>a.hit=0)}
+  }else{W.pins=W.pins.filter(p=>p.up);elbowRoom(W.pins);W.grease.forEach(a=>a.hit=0)}
   gust();before=W.pins.length;mode='ready';hits=0;hud();pill();talkAt=T+(fresh?1.5:2.6);
   $('hint').textContent=r.length<2?'Slide to line up. Flick up to bowl.':r.length<4?'Curve your flick to hook the ball.':'';
   if(n.f===9&&n.ball===0){talkAt=T+9;later(500,()=>mode==='ready'&&shout('Boss frame!','The Landlord is here about the rent.'));later(2500,()=>{const b=W.pins.find(p=>p.boss);if(mode==='ready'&&b)say('boss',b)});later(9000,()=>mode==='ready'&&!talker&&where(S.pl[S.cur]).f===9&&say('tenth'))}
