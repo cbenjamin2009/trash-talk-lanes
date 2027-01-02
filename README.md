@@ -24,7 +24,11 @@ There are five lanes, each with its own hazard, optional foam bumpers, and a loc
 
 ## Spice level
 
-Pick how rude the raccoons get on the title screen or in the pause menu: clean, one pepper (sassy), two (rude) or three (filthy).
+Pick how rude the raccoons get on the title screen or in the pause menu: clean, one pepper (sassy), two (rude) or three (filthy). Three peppers adds two switches: the occasional F-bomb, and raccoons who may moon you after a missed spare.
+
+## Players
+
+Tap a player on the title screen to set a name, an icon, a ball and bumpers for just that player.
 
 ## Running it
 
