@@ -114,6 +114,7 @@ h3{margin:0;font-size:17px}
 .crew button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 8px;padding:5px 9px;min-height:54px;text-align:left;line-height:1.15}
 .crew .f{font-size:25px;line-height:1}.crew b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.crew small{display:block;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.crew canvas{width:28px;height:28px}
 .crew .bp{border-bottom:8px solid #ff7fa5}
+.crew.pair button{gap:0 6px;padding:5px 7px}.crew.pair .f{font-size:22px}.crew.pair canvas{width:23px;height:23px}.crew.pair b{font-size:14.5px}.crew.pair small{display:none}
 .crew.many button{grid-template-columns:auto auto;justify-content:space-between;padding:4px 6px;gap:1px 2px}.crew.many .f{font-size:21px}.crew.many canvas{width:22px;height:22px}.crew.many .t{grid-column:1/-1;grid-row:2}.crew.many b{font-size:13.5px;text-align:center}.crew.many small{display:none}
 #faces{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}#faces button{padding:0;font-size:25px;line-height:1;min-height:46px}
 #lkBack{position:sticky;bottom:8px}
@@ -121,7 +122,7 @@ h3{margin:0;font-size:17px}
 #balls button{display:grid;justify-items:center;align-content:start;gap:3px;padding:8px 7px;font-size:15px;line-height:1.15}
 #balls canvas{width:46px;height:46px}#balls small{font-weight:600;font-size:13px}
 #balls button:disabled{opacity:1;background:#e9dccb}#balls button:disabled canvas{filter:brightness(0);opacity:.35}
-#toast{position:fixed;left:50%;bottom:84px;transform:translate(-50%,20px);background:var(--ink);color:var(--sun);border:3px solid var(--sun);border-radius:14px;padding:9px 16px;opacity:0;transition:.25s;pointer-events:none;text-align:center;width:max-content;max-width:88vw}
+#toast{position:fixed;left:50%;top:63%;transform:translate(-50%,20px);background:var(--ink);color:var(--sun);border:3px solid var(--sun);border-radius:14px;padding:9px 16px;opacity:0;transition:.25s;pointer-events:none;text-align:center;width:max-content;max-width:88vw}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #eW{background:var(--sun);border-radius:10px;padding:7px 12px;text-align:center}
 #end h2,#dare h2{font-size:31px;text-align:center;overflow-wrap:anywhere}#dW{text-align:center}
@@ -138,10 +139,10 @@ input{font:600 16px/1.2 Barlow,system-ui,sans-serif;color:var(--ink);background:
     <div class="modes" id="modes"></div>
     <p id="desc"></p>
     <div class="flip"><button id="lPrev" aria-label="Previous lane">&lsaquo;</button><div id="lanes" aria-live="polite"></div><button id="lNext" aria-label="Next lane">&rsaquo;</button></div>
-    <div class="row" id="pRow"><span>Players<small class="heat">Tap one to edit</small></span><div id="players"></div></div>
+    <div class="row" id="pRow"><span>Players<small class="heat">Tap a name to edit</small></span><div id="players"></div></div>
+    <div class="crew" id="crew"></div>
     <div class="row" id="sRow"><span id="sL"></span><b id="sV"></b></div>
     <div class="row spice"><span>Jokes<small class="heat"></small></span><div class="peps"></div></div><div class="two hot" hidden><button class="pick" data-o="fb"></button><button class="pick" data-o="moon"></button></div>
-    <div class="crew" id="crew"></div>
     <button class="go" id="go">Bowl</button>
   </div>
 </div>
@@ -1428,10 +1429,10 @@ let ed=0; // which player the sheet is editing
 function crewUI(){ // one button per player: icon, name, ball, and a pink edge when their bumpers are on
   const n=S.mode?1:S.np;
   all('.crew').forEach(el=>{
-    const sheet=el.id==='pCrew';el.className='crew'+(n>2?' many':'');el.hidden=sheet&&n<2;
+    const sheet=el.id==='pCrew';el.className='crew'+(n>2?' many':n>1?' pair':'');el.hidden=sheet&&n<2;
     el.replaceChildren(...S.who.slice(0,n).map((p,i)=>{
       const b=document.createElement('button'),bp=bumpOn(i),bl=BALLS[ballId(i)].n;b.dataset.i=i;b.className=(sheet?'pick':'')+(bp?' bp':'');if(sheet)b.setAttribute('aria-pressed',i===ed);
-      b.innerHTML='<span class="f"></span><span class="t"><b></b><small></small></span><canvas></canvas>';b.querySelector('.f').textContent=p.e;b.querySelector('b').textContent=nameOf(i);b.querySelector('small').textContent=bl+(bp?', bumpers':n<2?', no bumpers':'');
+      b.innerHTML='<span class="f"></span><span class="t"><b></b><small></small></span><canvas></canvas>';b.querySelector('.f').textContent=p.e;b.querySelector('b').textContent=nameOf(i);b.querySelector('small').textContent=`${bl}, ${bp?'':'no '}bumpers. Tap to edit`;
       b.setAttribute('aria-label',`Edit ${nameOf(i)}: ${bl}, bumpers ${bp?'on':'off'}`);icon(b.querySelector('canvas'),ballId(i));return b}));
   });
 }
