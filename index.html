@@ -274,9 +274,14 @@ function tally(r){ // ten-pin scoring: returns {cum:[10], marks:[10], total, max
   }
   return{cum,marks,total:t};
 }
-function strikeRun(r){ // how many strikes in a row the latest throws make
-  const k=[];let up=10,i=0;for(let f=0;i<r.length;i++){const s=up===10&&(f>8||!k.half)&&r[i]===10;k.push(s);if(f<9){if(s||k.half){f++;k.half=false}else k.half=true;up=10}else up=up-r[i]||10}
-  let n=0;for(let j=k.length-1;j>=0&&k[j];j--)n++;return n;
+function strikeRun(r){ // how many strikes in a row the latest throws make (a 0 then a 10 is a spare)
+  let n=0,second=false,f=0;
+  for(const k of r){
+    if(!second&&k===10){n++;f++}
+    else if(second){second=false;f++}
+    else{n=0;second=true}
+  }
+  return n;
 }
 function where(r){ // which frame and ball comes next: {f, ball, fresh, done}
   let i=0;
